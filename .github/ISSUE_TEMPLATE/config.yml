@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Help and troubleshooting
+    url: https://github.com/swatisrivastava1010/re-solution#troubleshooting
+    about: Answers to the most common questions, from the first start to Wi-Fi sharing.
+  - name: Report a security problem privately
+    url: https://github.com/swatisrivastava1010/re-solution/security/advisories/new
+    about: Please don't open a public issue for security problems.

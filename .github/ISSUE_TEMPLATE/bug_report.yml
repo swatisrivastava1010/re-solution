@@ -1,0 +1,62 @@
+name: Something isn't working
+description: Re:Solution gave an error, crashed, or made a picture or video look wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to tell us. Please check the [Troubleshooting](https://github.com/swatisrivastava1010/re-solution#troubleshooting) part of the README first: many questions are answered there.
+        Please don't attach pictures of people who haven't agreed to it, or anything private. A sample picture or a crop is often enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: I added a 2K photo, chose Natural · Balanced and 8K, clicked Upscale, and…
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which quality mode?
+      options:
+        - Photo-real
+        - Natural
+        - Faithful
+        - Faithful for sharp photos
+        - Fast
+        - Illustration
+        - Cloud (fal.ai, Replicate or Magnific)
+        - Video
+        - Not about a mode
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: Your computer
+      options:
+        - Mac with Apple Silicon (M1 or newer)
+        - Windows PC with an NVIDIA card
+        - Windows PC without an NVIDIA card
+        - Linux
+        - A phone or tablet, as a Wi-Fi guest
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: Chip and memory
+      description: For example "M4, 16 GB" or "RTX 4070, 12 GB". About in Re:Solution shows it.
+  - type: textarea
+    id: window
+    attributes:
+      label: What the engine window says
+      description: Scroll up in the Terminal (Mac) or black window (Windows) and paste the last lines here.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of the About tab.
+      placeholder: "1.2.0"

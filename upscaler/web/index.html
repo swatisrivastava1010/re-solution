@@ -17,6 +17,7 @@
   <script src="js/styles.js" defer></script>
   <script src="js/viewer.js" defer></script>
   <script src="js/videocompare.js" defer></script>
+  <script src="js/flow.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -79,17 +80,53 @@
 
     <!-- Photos -->
     <section class="view" data-view="photos" aria-labelledby="photos-title" hidden>
-      <div class="intro">
-        <h1 id="photos-title" tabindex="-1">Make your pictures bigger</h1>
-        <p class="lede">Add a picture, pick a size, and get a sharp, detailed copy. Noise and compression blur get cleaned up on the way.</p>
-        <ul class="pills" aria-label="Good to know">
-          <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Runs on your computer</li>
-          <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No watermark</li>
-          <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>No sign-up</li>
-          <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-maximize"/></svg>Up to 16K</li>
-        </ul>
-        <p class="pill pill-warn cpu-note" id="cpu-note" hidden><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg><span id="cpu-note-text">CPU only: slow</span></p>
+      <div class="intro" id="photos-intro">
+        <div class="hero">
+          <div class="hero-copy">
+            <h1 id="photos-title" tabindex="-1">Make your pictures <span class="hero-accent">bigger and sharper</span></h1>
+            <p class="lede">Add a picture, pick a size, and get a sharp, detailed copy. Noise and compression blur get cleaned up on the way.</p>
+            <ul class="pills" aria-label="Good to know">
+              <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Runs on your computer</li>
+              <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No watermark</li>
+              <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>No sign-up</li>
+              <li class="pill"><svg class="icon" aria-hidden="true"><use href="#i-maximize"/></svg>Up to 16K</li>
+            </ul>
+            <p class="pill pill-warn cpu-note" id="cpu-note" hidden><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg><span id="cpu-note-text">CPU only: slow</span></p>
+            <div class="hero-actions" id="hero-actions">
+              <button type="button" class="btn btn-primary btn-lg" data-pick="photo-input">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Choose pictures
+              </button>
+              <button type="button" class="btn btn-secondary btn-lg" id="hero-sample" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>Try a sample
+              </button>
+            </div>
+          </div>
+          <figure class="demo" id="hero-demo">
+            <!-- Drag, click or use the arrow keys to compare; js/flow.js runs it. Both pictures are the same
+                 crop of the food sample: a 256 px copy enlarged plainly, and Natural's 4x of that copy. -->
+            <div class="demo-frame" id="demo-frame" role="slider" tabindex="0" aria-label="Before and after: drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Half before, half after" aria-orientation="horizontal">
+              <img class="demo-after" src="samples/demo-after.jpg" width="640" height="420" alt="" decoding="async">
+              <img class="demo-before" src="samples/demo-before.jpg" width="640" height="420" alt="" decoding="async">
+              <span class="demo-line" aria-hidden="true"></span>
+              <span class="demo-handle" aria-hidden="true"><svg class="icon"><use href="#i-arrows-h"/></svg></span>
+              <span class="demo-tag demo-tag-before" aria-hidden="true">Before</span>
+              <span class="demo-tag demo-tag-after" aria-hidden="true"><svg class="icon"><use href="#i-leaf"/></svg>After · Natural</span>
+            </div>
+            <figcaption class="demo-caption"><svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg>A 256-pixel piece of the food sample, enlarged 4× by Natural. Drag to compare.</figcaption>
+          </figure>
+        </div>
       </div>
+
+      <!-- The way through the form; js/flow.js keeps it in step with the steps below and the action bar. -->
+      <nav class="flow" id="photo-flow" aria-label="Your progress">
+        <ol class="flow-list">
+          <li class="flow-item"><button type="button" class="flow-step" data-color="add" data-target="photo-step-files"><span class="flow-dot" aria-hidden="true"><svg class="icon flow-icon"><use href="#i-image"/></svg><svg class="icon flow-tick"><use href="#i-check"/></svg></span><span class="flow-name">Add</span><span class="flow-detail" data-detail>Your pictures</span></button></li>
+          <li class="flow-item"><button type="button" class="flow-step" data-color="size" data-target="photo-step-size"><span class="flow-dot" aria-hidden="true"><svg class="icon flow-icon"><use href="#i-maximize"/></svg><svg class="icon flow-tick"><use href="#i-check"/></svg></span><span class="flow-name">Size</span><span class="flow-detail" data-detail>Pick a size</span></button></li>
+          <li class="flow-item"><button type="button" class="flow-step" data-color="quality" data-target="photo-step-mode"><span class="flow-dot" aria-hidden="true"><svg class="icon flow-icon"><use href="#i-sparkle"/></svg><svg class="icon flow-tick"><use href="#i-check"/></svg></span><span class="flow-name">Quality</span><span class="flow-detail" data-detail>Choose the quality</span></button></li>
+          <li class="flow-item"><button type="button" class="flow-step" data-color="save" data-target="photo-step-file"><span class="flow-dot" aria-hidden="true"><svg class="icon flow-icon"><use href="#i-download"/></svg><svg class="icon flow-tick"><use href="#i-check"/></svg></span><span class="flow-name">Save</span><span class="flow-detail" data-detail>How it's saved</span></button></li>
+          <li class="flow-item"><button type="button" class="flow-step" data-color="go" data-target="photo-start"><span class="flow-dot" aria-hidden="true"><svg class="icon flow-icon"><use href="#i-wand"/></svg><svg class="icon flow-tick"><use href="#i-check"/></svg></span><span class="flow-name">Upscale</span><span class="flow-detail" data-detail>Add a picture first</span></button></li>
+        </ol>
+      </nav>
 
       <form class="steps" id="photo-form" novalidate>
         <section class="step" id="photo-step-files" aria-labelledby="photo-step-files-title">

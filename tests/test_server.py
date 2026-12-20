@@ -128,6 +128,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "_photoreal_engine", lambda: (engine, ""))
     natural_engine = FakeNaturalEngine()
     monkeypatch.setattr(server, "get_natural_engine", lambda hw: natural_engine)
+    monkeypatch.setattr(preview, "get_natural_engine", lambda hw: natural_engine)  # never this computer's download
     monkeypatch.setattr(jobs, "_natural_engine", lambda: (natural_engine, ""))
     monkeypatch.setattr(jobs, "KeepAwake", _NoKeepAwake)
     monkeypatch.setattr(server, "lan_ipv4_addresses", lambda: ["192.168.1.20"])
@@ -1596,6 +1597,13 @@ def test_preview_default_routes_region_and_samples(env, fake_styles):
         assert job["options"]["region"] == [10, 20, 256, 256] and job["options"]["size"] == "8k"
         wait_for(lambda: job_status(host, job["id"]) == "done")
         results = host.get(f"/api/jobs/{job['id']}").json()["job"]["results"]
+        not_downloaded = [r for r in preview.PREVIEW_ROUTES if r != "natural:balanced"]
+        assert [r["route"] for r in results] == ["original", *not_downloaded]  # Natural waits for its download
+
+        env.natural_engine.downloaded = True
+        both = host.post("/api/preview", json={"sample_id": "interior"}).json()["job"]
+        wait_for(lambda: job_status(host, both["id"]) == "done")
+        results = host.get(f"/api/jobs/{both['id']}").json()["job"]["results"]
         assert [r["route"] for r in results] == ["original", *preview.PREVIEW_ROUTES]
 
         env.hardware.value = MAC_8GB  # no Photo-real here: those styles are left out

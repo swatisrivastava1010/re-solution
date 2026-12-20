@@ -1,25 +1,80 @@
-<h1 align="center">Re:Solution</h1>
+<div align="center">
 
-<p align="center">
-  <strong>More resolution. Problem solved.</strong><br>
-  A free app that makes your pictures up to 16K and your videos 4K, right on your own computer.
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/hero-dark-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+  <source media="(max-width: 700px)" srcset="docs/readme/hero-narrow.svg">
+  <img src="docs/readme/hero.svg" width="100%" alt="Re:Solution: more resolution, problem solved. A free AI upscaler for pictures up to 16K and videos to 4K on your own Mac or PC, with no sign-up, no watermark and no uploads, beside a before-and-after of a 256-pixel piece of a food photo enlarged 4 times by Natural">
+</picture>
 
-<p align="center">
-  <a href="#install-in-one-line">Install</a> ·
-  <a href="#what-it-does">What it does</a> ·
-  <a href="#how-long-it-takes">How long it takes</a> ·
-  <a href="#share-on-wi-fi">Share on Wi-Fi</a> ·
-  <a href="#troubleshooting">Help</a>
-</p>
+<br><br>
 
-![The Re:Solution Photos page: drop pictures in, or try one of the five samples](docs/images/hero.png)
+<a href="#on-a-mac"><img src="docs/readme/install-mac.svg" height="56" alt="Install on a Mac: Apple Silicon, one line in Terminal"></a>&nbsp;&nbsp;<a href="#on-windows"><img src="docs/readme/install-windows.svg" height="56" alt="Install on Windows: Windows 10 or 11, one line in PowerShell"></a>
+
+<br>
+
+[![Tests](https://github.com/swatisrivastava1010/re-solution/actions/workflows/ci.yml/badge.svg)](https://github.com/swatisrivastava1010/re-solution/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/swatisrivastava1010/re-solution?label=release&color=A86F1A)](https://github.com/swatisrivastava1010/re-solution/releases) [![MIT licence](https://img.shields.io/badge/licence-MIT-2F6B5E)](LICENSE) [![Website](https://img.shields.io/badge/website-live-7E57A0)](https://swatisrivastava1010.github.io/re-solution/) [![Mac and Windows](https://img.shields.io/badge/runs%20on-Mac%20%C2%B7%20Windows-5A6A12)](#what-you-need)
+
+**[Install](#install-in-one-line)** · **[See the difference](#see-the-difference)** · **[What it does](#what-it-does)** · **[Natural](#natural-kandinsky-imagesr-20)** · **[How long it takes](#how-long-it-takes)** · **[Website](https://swatisrivastava1010.github.io/re-solution/)** · **[Help](#troubleshooting)**
+
+</div>
+
+> [!TIP]
+> **New in 1.2:** **Natural**, a quality mode powered by Kandinsky ImageSR 2.0 that rebuilds crisp, natural texture with a Creativity dial; **Same size, cleaned up** in every mode; and a brighter, more colourful page. See [what's new](CHANGELOG.md).
 
 Re:Solution (resolution, plus solving a problem) takes a small or soft picture and makes a big, sharp, detailed copy at 4K, 6K, 8K or even 16K, or cleans it up at its own size. It turns videos into 4K with their sound kept. It cleans up noise and compression blur on the way, and it keeps your picture's own colours: only the fine detail is new.
 
 It runs in your web browser, but all the work happens on your computer. There's no sign-up and no watermark, and nothing is uploaded unless you choose a cloud service yourself. It's free and open source (MIT licence).
 
-**Contents:** [Install](#install-in-one-line) · [What it does](#what-it-does) · [Natural](#natural-kandinsky-imagesr-20) · [How long it takes](#how-long-it-takes) · [Video](#video-to-4k) · [Cloud quality](#cloud-quality-optional) · [Share on Wi-Fi](#share-on-wi-fi) · [Designers' notes](#designers-notes) · [Troubleshooting](#troubleshooting) · [Updating](#updating) · [Uninstalling](#uninstalling) · [Credits](#credits)
+## See the difference
+
+Each picture was shrunk to 256 pixels, then enlarged 4× again: plainly on the left, and by **Natural** on the right, with two loupes zoomed into the same spot. Nothing is retouched: [scripts/make_showcase.py](scripts/make_showcase.py) makes these from real runs on a Mac. Four are the app's own samples; the others are public-domain pictures from [The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) ([credits](docs/readme/sources/CREDITS.md)). The [website](https://swatisrivastava1010.github.io/re-solution/) has all ten, with sliders to drag.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/showcase-food.jpg" alt="Food sample, before and after: the left half a blurry plain 4x enlargement of a 256-pixel copy, the right half Natural's crisp carrot tops, apples, grapes and wheat, with zoomed loupes on a steel scoop and a wooden board"></td>
+<td width="50%"><img src="docs/readme/showcase-bedroom.jpg" alt="The Sagredo Palace bedroom, before and after: blurry on the left, and on the right Natural's crisp gilded headboard and red silk damask, with zoomed loupes on the carved gilding"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Food</b> · carrot tops, nut shells and a steel scoop</sub></td>
+<td align="center"><sub><b>Bedroom</b> · a gilded headboard and silk damask</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/readme/showcase-damascus-room.jpg" alt="The Damascus Room, before and after: blurry on the left, and on the right Natural's painted wall panels, inlaid niches and marble floor, with zoomed loupes on a niche of china"></td>
+<td width="50%"><img src="docs/readme/showcase-portrait.jpg" alt="An 1860s studio portrait of two bearded men, before and after: blurry on the left, and on the right Natural's crisp faces, beards and coats, with zoomed loupes on a face"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Damascus Room</b> · painted panels and inlaid niches</sub></td>
+<td align="center"><sub><b>Portrait</b> · faces and beards from an 1860s print</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/readme/showcase-flowers.jpg" alt="A 1716 flower painting, before and after: blurry on the left, and on the right Natural's crisp tulip, roses and leaves, with zoomed loupes on the tulip's petals"></td>
+<td width="50%"><img src="docs/readme/showcase-interior.jpg" alt="Interior sample, before and after: the Farnsworth House living room, soft on the left and with Natural's crisp wood grain, travertine and garden leaves on the right, with zoomed loupes"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Flowers</b> · petals and leaves from a 1716 painting</sub></td>
+<td align="center"><sub><b>Interior</b> · wood grain, stone and garden leaves</sub></td>
+</tr>
+</table>
+
+### Features in action
+
+<img src="docs/readme/feature-creativity.jpg" width="100%" alt="Natural's Creativity dial on the same crop of a flower painting: a plain 4x enlargement, then Creativity 0 (strict), 4 (balanced) and 8 (reimagined), each adding a little more invented texture to a white tulip and blue flowers">
+
+<img src="docs/readme/feature-modes.jpg" width="100%" alt="One picture, four ways: the same crop of a gilded bed enlarged 4 times plainly, then by Faithful, Photo-real and Natural, from the closest to the original to the most rebuilt damask and gilding">
+
+<img src="docs/readme/feature-same-size.jpg" width="100%" alt="Same size, cleaned up: an 1860s portrait saved with heavy JPEG compression and noise, then cleaned up at the same size by Faithful and by Natural, with the blocks and grain gone">
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/numbers-dark-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/numbers-dark.svg">
+  <source media="(max-width: 700px)" srcset="docs/readme/numbers-narrow.svg">
+  <img src="docs/readme/numbers.svg" width="100%" alt="Re:Solution by the numbers: 16K biggest picture, 6 quality modes plus 3 for video, more than 30 file types, and no uploads unless you choose a cloud service">
+</picture>
+
+![The Re:Solution Photos page in the light theme: the headline Make your pictures bigger and sharper beside a before-and-after slider of a food photo, the Choose pictures and Try a sample buttons, the reassurance pills, a five-step guide (Add, Size, Quality, Save, Upscale) and the drop area](docs/images/hero.png)
+
+**Contents:** [Install](#install-in-one-line) · [See the difference](#see-the-difference) · [What it does](#what-it-does) · [Natural](#natural-kandinsky-imagesr-20) · [How it works](#how-it-works) · [How long it takes](#how-long-it-takes) · [Video](#video-to-4k) · [Cloud quality](#cloud-quality-optional) · [Share on Wi-Fi](#share-on-wi-fi) · [Designers' notes](#designers-notes) · [Troubleshooting](#troubleshooting) · [Updating](#updating) · [Uninstalling](#uninstalling) · [Credits](#credits)
 
 ## Install in one line
 
@@ -107,6 +162,20 @@ The easiest way is to send them the link to this page. If you zip up your own fo
 
 ## What it does
 
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/modes-dark-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/modes-dark.svg">
+  <source media="(max-width: 700px)" srcset="docs/readme/modes-narrow.svg">
+  <img src="docs/readme/modes.svg" width="100%" alt="Six quality modes, each with its own colour and icon: Photo-real (SeedVR2, the default), Natural (Kandinsky ImageSR 2.0, new in 1.2), Faithful, Fast, Illustration and Cloud">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/features-dark-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/features-dark.svg">
+  <source media="(max-width: 700px)" srcset="docs/readme/features-narrow.svg">
+  <img src="docs/readme/features.svg" width="100%" alt="Made for real work: up to 16K, every kind of picture, auto-suggest, before and after, video to 4K, share on Wi-Fi, private by design, and a command line">
+</picture>
+
 Give Re:Solution a picture and it draws a bigger version with real-looking detail: fabric weave, wood grain, hair, leaves. A plain resize just gives you a big, blurry copy. Your picture's colours and tones always stay as they were.
 
 ### Quality modes
@@ -127,6 +196,10 @@ Each mode has its own colour and icon, used everywhere in the app, so you can al
 Jobs show their state the same way: grey while waiting, blue while working, green when done and red if there's a problem, always with an icon and a word too.
 
 Photo-real and Natural **invent** fine detail, so the app reminds you: "Photo-real invents fine detail. Check faces, logos and text, or switch to Faithful."
+
+<p align="center">
+  <img src="docs/images/quality.png" width="640" alt="Choosing the quality with one picture added: the Natural card picked and glowing olive below Photo-real, then Natural's Balanced, Rich and Gentle levels with their times, the Creativity and Stay close to the original sliders at 0%, and the bar with the Upscale 1 picture button">
+</p>
 
 ### Sizes up to 16K
 
@@ -163,10 +236,10 @@ Two sliders fine-tune it. **Creativity** (0% to start) lets Photo-real invent mo
 
 Your own choice always wins.
 
-**Preview styles.** Click **Preview styles** for a picture to see the same small spot in Photo-real Balanced, Rich and Gentle, Faithful and Fast, at full size, next to a plain enlargement. Each card shows how long the whole picture would take. It uses the most detailed spot, or wherever you click on the picture. Compare any two with a slider, then click **Use this**, for one picture or the whole batch. It takes about 40 seconds on an M4 Mac and goes ahead of any waiting jobs.
+**Preview styles.** Click **Preview styles** for a picture to see the same small spot in Photo-real Balanced, Rich and Gentle, Natural Balanced (once it's downloaded), Faithful and Fast, at full size, next to a plain enlargement. Each card shows how long the whole picture would take. It uses the most detailed spot, or wherever you click on the picture. Compare any two with a slider, then click **Use this**, for one picture or the whole batch. It takes about 40 seconds on an M4 Mac and goes ahead of any waiting jobs.
 
 <p align="center">
-  <img src="docs/images/preview-styles.png" width="440" alt="Preview styles: the same spot of a food photo in Photo-real Balanced, Rich and Gentle, Faithful and Fast, with the time each would take">
+  <img src="docs/images/preview-styles.png" width="440" alt="Preview styles: the same spot of a food photo in Original (enlarged), Photo-real Balanced, Rich and Gentle, Natural Balanced and Faithful, each with the time the whole picture would take; Photo-real Balanced is in use and the others have Use this buttons">
 </p>
 
 ### Every kind of picture
@@ -200,15 +273,15 @@ On the computer running Re:Solution, results are also saved in the **Upscaled** 
 To show the before side, and to compare videos, a finished job keeps a copy of your original (a smaller one for a very large video) in Re:Solution's data folder, along with the zoom pieces the viewer uses. They're kept for 7 days on the main computer and 24 hours for guests, then tidied away by themselves, so expect them to take up some extra disk space for a while.
 
 <p align="center">
-  <img src="docs/images/viewer.png" width="420" alt="The full-screen viewer at Fit, showing picture 12 of 20: a slider splits a living room into Before, 1,024 × 795 simply enlarged, and After, 3,840 × 2,981. Above it are Slider and Side by side, Fit, 100% and 200%, and Download. Arrows at the sides go to the previous and next picture">
-  <img src="docs/images/viewer-zoom.png" width="420" alt="The same picture at 100%, its actual pixels: a close-up of a leather chair, with the slider between Before and After, and a small map in the corner showing which part of the room is on screen">
+  <img src="docs/images/viewer.png" width="420" alt="The full-screen viewer at Fit, showing picture 1 of 12: a slider splits a living room into Before, 1,024 × 795 simply enlarged, and After, 3,840 × 2,981. Above it are Slider and Side by side, Fit, 100% and 200%, and Download. Arrows at the sides go to the previous and next picture">
+  <img src="docs/images/viewer-zoom.png" width="420" alt="The same picture at 100%, its actual pixels: a close-up of the wooden wall and a leather chair, with the slider between Before and After, and a small map in the corner showing which part of the room is on screen">
 </p>
 
 **Lots of pictures?** The page stays short and tidy however many you add. Each step folds into a one-line summary once it's done, with a **Change** link to open it again. Your pictures sit in a compact tray that you can show as a grid or a list, or fold into a single row. Click one to open its side panel, with its suggestion, **Preview styles** and a quality of its own. A bar along the bottom keeps the totals and the **Upscale** button in reach. Results are grouped by batch, and each batch folds away when it's finished, except the newest one. **Clear finished** tidies a batch off the list in your browser; on the main computer, the pictures stay in your Upscaled folder.
 
 <p align="center">
-  <img src="docs/images/workspace.png" width="420" alt="60 pictures added and folded into one row of thumbnails, under the line: 60 pictures, 1 needs attention, about 1 hour 19 minutes, about 859 MB. The finished steps are folded into one-line summaries with Change links: 8K, Photo-real Balanced for 42 pictures, Illustration for 15 and 2 more, and JPEG at 300 DPI. Below are the readout for the 59 pictures that can be used and the bar with the Upscale 59 pictures button">
-  <img src="docs/images/batch.png" width="420" alt="A batch of 20 pictures in Fast mode at 4K, still working: 9 of 20 done with less than a minute left, a progress bar, the finished pictures in a grid with their names and sizes, and a Stop button">
+  <img src="docs/images/workspace.png" width="420" alt="22 pictures added in a grid of thumbnails, each marked Fast, under the line: 22 pictures, less than a minute, about 53 MB, with Grid and List, Select all, Use suggestions for all and Remove all. Below are the Pick a size step and the bar with the Upscale 22 pictures button">
+  <img src="docs/images/batch.png" width="420" alt="A batch of 22 pictures in Fast mode at 4K, still working: 8 of 22 done with less than a minute left, a colourful progress bar, the finished pictures in a grid with their names and sizes, and a Stop button">
 </p>
 
 **Light or dark.** The small icon button at the top right of the page switches the look. Each click moves to the next one: <img src="docs/images/icons/theme-light.svg" width="18" height="18" alt=""> **Light**, <img src="docs/images/icons/theme-dark.svg" width="18" height="18" alt=""> **Dark**, then <img src="docs/images/icons/theme-auto.svg" width="18" height="18" alt=""> **Auto**, which follows your computer's setting. Auto is where it starts, and each browser remembers your choice.
@@ -248,9 +321,34 @@ Natural uses [Kandinsky ImageSR 2.0](https://huggingface.co/kandinskylab/Kandins
 - **Creativity** moves in nine steps. At 0% (where it starts) Natural keeps shapes and lettering strict. 50% is the model's own balance, and 100% reimagines the most. **Stay close to the original** works just as it does for Photo-real.
 - **Same size, cleaned up** uses the model's own 1× step, so it's quick: about 2 minutes for a 2K picture on an M4.
 - **Photo-real or Natural?** Open **Preview styles**: it now shows Natural Balanced next to Photo-real's levels. In our tests on the five sample pictures, Natural kept fine structure, such as foliage, wood grain and small hardware, crisper and more natural than Photo-real Balanced. Photo-real kept flat areas (plain walls, studio backgrounds) a little smoother. Natural takes a little longer.
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/natural-dark-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/natural-dark.svg">
+  <source media="(max-width: 700px)" srcset="docs/readme/natural-narrow.svg">
+  <img src="docs/readme/natural.svg" width="100%" alt="Natural on Apple Silicon: a tile's working memory fell from 5.4 to 1.9 GB to encode and from 9.6 to 1.8 GB to decode, and the whole engine's peak from 17.7 to 10 GB, at 8.8 seconds a tile on an M4 Pro; the MLX and PyTorch engines score within 0.05 dB of each other">
+</picture>
+
 - **How it runs:** pictures are cut into overlapping 1,024-pixel tiles, blended without seams. On a Mac with less than 24 GB of memory, the model runs in 8 bits, which halves its memory with no visible difference (it scored the same as full precision in our tests). Its autoencoder runs in strips, so a tile needs about 2 GB of working memory instead of 10. These ideas follow [Upcello](https://github.com/PowerBeef/Upcello), a native app that runs the same model on the newest Macs and iPhones.
 
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/pipeline-dark-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/pipeline-dark.svg">
+  <source media="(max-width: 700px)" srcset="docs/readme/pipeline-narrow.svg">
+  <img src="docs/readme/pipeline.svg" width="100%" alt="How Re:Solution works: your picture goes through auto-suggest, an AI engine (MLX on Apple Silicon, PyTorch on NVIDIA), seam-free tiles and a colour lock with grain and DPI, and is saved with a deep-zoom viewer">
+</picture>
+
+Everything runs on your computer, in your web browser: a small app server does the work in the background, one job at a time, and keeps going if you close the tab.
+
 ## How long it takes
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/speed-dark-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/speed-dark.svg">
+  <source media="(max-width: 700px)" srcset="docs/readme/speed-narrow.svg">
+  <img src="docs/readme/speed.svg" width="100%" alt="How long a 1 to 2K picture takes to reach 8K on an Apple M4, from the app's own estimates: Fast 2 to 3 seconds, Illustration 7 to 13 seconds, Faithful 1 to 2 minutes, Photo-real Balanced 3 to 5 minutes, Natural Balanced 6 to 8 minutes, Photo-real Rich 11 to 21 minutes and Natural Rich 17 to 34 minutes">
+</picture>
 
 On an M4 MacBook with 16 GB of memory, for a 1–2K picture (from 941 × 1,672 to 2,048 × 1,539 pixels):
 
@@ -328,7 +426,7 @@ Prices were checked in October 2026 and can change. Magnific's API only comes wi
 **If Re:Solution stops part-way.** If it closes, crashes or restarts while a cloud job is running, that job isn't sent again, so you're never charged twice. Start it again yourself if you still want it: the pictures it had already finished stay listed with it. Cloud jobs that were still waiting their turn carry on as usual.
 
 <p align="center">
-  <img src="docs/images/wizard.png" width="440" alt="The Unlock cloud quality guide: choose fal.ai, Replicate or Magnific, with what each is best for, what it costs and what happens to your photos">
+  <img src="docs/images/wizard.png" width="440" alt="The Unlock cloud quality guide: four steps (Choose a service, Get a key, Connect, Done), with fal.ai picked and Replicate below, each with what it's best for, what it costs and what happens to your photos, and the Not now and Next buttons">
 </p>
 
 ### Privacy
@@ -595,6 +693,8 @@ Every model here allows commercial use. The two CC-BY-4.0 models ask for credit,
 | `old-photo.jpg` | [Power house mechanic working on steam pump, 1920](https://commons.wikimedia.org/wiki/File:Lewis_Hine_Power_house_mechanic_working_on_steam_pump.jpg) | Lewis Wickes Hine; U.S. National Archives | Public domain |
 | `food.jpg` | [Fruits, vegetables, nuts and grains](https://commons.wikimedia.org/wiki/File:Foods_(cropped).jpg) | Keith Weller, USDA Agricultural Research Service | Public domain |
 | `illustration.jpg` | [Under the Wave off Kanagawa (The Great Wave)](https://www.metmuseum.org/art/collection/search/45434) | Katsushika Hokusai; The Metropolitan Museum of Art | CC0 |
+
+**Showcase pictures.** Six more public-domain pictures from The Metropolitan Museum of Art's [Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) collection (CC0) appear in the showcase and on the website: a bedroom from the Sagredo Palace, the Damascus Room, a pair of armchairs, a portrait by Pierre Petit, a pocket watch by Robert Roskell, and *A Vase of Flowers* by Margareta Haverman. Details are in [docs/readme/sources/CREDITS.md](docs/readme/sources/CREDITS.md).
 
 The screenshots on this page use only these sample pictures (some under made-up names, to fill a big batch), plus a computer-generated test pattern for the video comparison.
 
