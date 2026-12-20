@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Re:Solution · Free AI upscaler for pictures up to 16K and videos to 4K</title>
+  <meta name="description" content="Re:Solution makes small or soft pictures big, sharp and detailed, up to 16K, and turns videos into 4K, on your own Mac or PC. Free, open source, no sign-up, no uploads.">
+  <meta property="og:title" content="Re:Solution: more resolution, problem solved">
+  <meta property="og:description" content="A free AI upscaler for pictures up to 16K and videos to 4K, on your own Mac or PC.">
+  <meta property="og:image" content="https://swatisrivastava1010.github.io/re-solution/readme/social-preview.png">
+  <meta property="og:url" content="https://swatisrivastava1010.github.io/re-solution/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // The theme the visitor picked last time, before the first paint (no flash).
+    (function () {
+      try {
+        var t = localStorage.getItem('resolution.site.theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="nav" id="top">
+    <a class="brand" href="#top" aria-label="Re:Solution, back to the top">
+      <span class="brand-mark" aria-hidden="true">R:</span><span class="brand-name">Re:Solution</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#showcase">Showcase</a>
+      <a href="#features-in-action">Features</a>
+      <a href="#modes">Modes</a>
+      <a href="#speed">Speed</a>
+      <a href="#install">Install</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch between light and dark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+      </button>
+      <a class="btn btn-ghost" href="https://github.com/swatisrivastava1010/re-solution">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero-wrap">
+    <div class="aurora" aria-hidden="true"></div>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Free · open source · version 1.2</p>
+        <h1>More resolution.<br><span class="grad">Problem solved.</span></h1>
+        <p class="lead">Re:Solution makes small or soft pictures big, sharp and detailed, up to 16K, and turns videos into 4K with their sound. It cleans up noise and compression blur and keeps your own colours: only the fine detail is new.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="#install">Install it free</a>
+          <a class="btn btn-ghost" href="#showcase">See what it does</a>
+        </div>
+        <ul class="chips" aria-label="Good to know">
+          <li><span class="dot m-photoreal"></span>Up to 16K</li>
+          <li><span class="dot m-video"></span>Video to 4K</li>
+          <li><span class="dot m-faithful"></span>Runs on your computer</li>
+          <li><span class="dot m-natural"></span>No sign-up, no watermark</li>
+        </ul>
+      </div>
+      <figure class="hero-demo">
+        <div class="compare" data-compare data-autoplay>
+          <img src="readme/hero-after.jpg" alt="After: a piece of a food photo enlarged four times by Natural, with crisp carrot tops, nut shells and a steel scoop" width="480" height="315">
+          <div class="compare-before"><img src="readme/hero-before.jpg" alt="Before: the same piece, a 256-pixel copy enlarged plainly and blurry" width="480" height="315"></div>
+          <span class="tag tag-left">Before</span><span class="tag tag-right">Natural 4×</span>
+          <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Drag to compare before and after">
+          <span class="compare-handle" aria-hidden="true"></span>
+        </div>
+        <figcaption>A 256-pixel piece, enlarged 4× on a Mac. Drag to compare.</figcaption>
+      </figure>
+    </section>
+    </div>
+
+    <section class="numbers" aria-label="Re:Solution by the numbers">
+      <div><strong class="n-photoreal">16K</strong><span>biggest picture</span></div>
+      <div><strong class="n-natural">6</strong><span>quality modes</span></div>
+      <div><strong class="n-faithful">30+</strong><span>file types</span></div>
+      <div><strong class="n-fast">0</strong><span>uploads, unless you choose cloud</span></div>
+    </section>
+
+    <section id="showcase" class="section">
+      <h2>See the difference</h2>
+      <p class="section-lead">Each picture was shrunk to 256 pixels, then enlarged 4× again: plainly on the left, by Natural on the right. Nothing is retouched. Six are public-domain pictures from The Met.</p>
+      <div class="tabs" role="tablist" aria-label="Pictures to compare">
+        <button role="tab" aria-selected="true" data-sample="food">Food</button>
+        <button role="tab" aria-selected="false" data-sample="bedroom">Bedroom</button>
+        <button role="tab" aria-selected="false" data-sample="damascus-room">Damascus Room</button>
+        <button role="tab" aria-selected="false" data-sample="portrait">Portrait</button>
+        <button role="tab" aria-selected="false" data-sample="flowers">Flowers</button>
+        <button role="tab" aria-selected="false" data-sample="armchairs">Armchairs</button>
+        <button role="tab" aria-selected="false" data-sample="pocket-watch">Pocket watch</button>
+        <button role="tab" aria-selected="false" data-sample="interior">Interior</button>
+        <button role="tab" aria-selected="false" data-sample="old-photo">Old photo</button>
+        <button role="tab" aria-selected="false" data-sample="product">Teapot</button>
+      </div>
+      <div class="compare compare-big" data-compare id="gallery">
+        <img src="assets/showcase/food-after.jpg" alt="After: the food sample enlarged four times by Natural" width="952" height="1024" data-role="after">
+        <div class="compare-before"><img src="assets/showcase/food-before.jpg" alt="Before: the same 256-pixel copy, enlarged plainly" width="952" height="1024" data-role="before"></div>
+        <span class="tag tag-left">Before · plain 4×</span><span class="tag tag-right">Natural 4×</span>
+        <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Drag to compare before and after">
+        <span class="compare-handle" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <section id="features-in-action" class="section">
+      <h2>Features in action</h2>
+      <p class="section-lead">The same crop, side by side: Natural's Creativity dial, the quality modes, and the same-size clean-up.</p>
+      <div class="strips">
+        <img src="assets/showcase/feature-creativity.jpg" alt="Natural's Creativity dial on a flower painting: a plain enlargement, then Creativity 0, 4 and 8, each adding a little more invented texture" loading="lazy">
+        <img src="assets/showcase/feature-modes.jpg" alt="The same crop of a gilded bed enlarged 4 times plainly, then by Faithful, Photo-real and Natural" loading="lazy">
+        <img src="assets/showcase/feature-same-size.jpg" alt="An 1860s portrait with heavy JPEG compression and noise, cleaned up at the same size by Faithful and by Natural" loading="lazy">
+      </div>
+    </section>
+
+    <section id="modes" class="section">
+      <h2>Pick how it looks</h2>
+      <p class="section-lead">Each quality has its own colour and icon, everywhere in the app. Not sure? Auto-suggest picks one for every picture, and Preview styles shows them side by side.</p>
+      <div class="modes">
+        <article class="mode" data-mode="photoreal"><span class="badge"><svg viewBox="0 0 24 24"><path d="M10.5 3.5l1.7 4.8 4.8 1.7-4.8 1.7-1.7 4.8-1.7-4.8L4 10l4.8-1.7z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><h3>Photo-real <em>default</em></h3><p>Makes AI images and photos look like genuine high-resolution photos, with natural new detail.</p><small>SeedVR2-3B</small></article>
+        <article class="mode" data-mode="natural"><span class="badge"><svg viewBox="0 0 24 24"><path d="M5 19c-.5-7.5 4.5-14 15-14 .5 10-5.5 15-12 15-1.1 0-2.1-.3-3-1z"/><path d="M4 20c3.5-4.5 7-7.5 11.5-10"/></svg></span><h3>Natural <em>new</em></h3><p>Crisp, natural texture that stays close to your colours and shapes, with a Creativity dial.</p><small>Kandinsky ImageSR 2.0</small></article>
+        <article class="mode" data-mode="faithful"><span class="badge"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><h3>Faithful</h3><p>Keeps faces, logos, text and furniture shapes exactly as they are, while sharpening.</p><small>4xBHI DAT2</small></article>
+        <article class="mode" data-mode="fast"><span class="badge"><svg viewBox="0 0 24 24"><path d="M13 2.75L4.75 13.5H12l-1 7.75 8.25-10.75H12z"/></svg></span><h3>Fast</h3><p>Results in seconds, for trying things out.</p><small>4x-ClearReality</small></article>
+        <article class="mode" data-mode="illustration"><span class="badge"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/></svg></span><h3>Illustration</h3><p>Drawings, cartoons and anime, with clean lines and flat colours.</p><small>Real-ESRGAN anime</small></article>
+        <article class="mode" data-mode="cloud"><span class="badge"><svg viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z"/></svg></span><h3>Cloud <em>optional</em></h3><p>Paid services you connect yourself: fal.ai, Replicate and Magnific.</p><small>your own key</small></article>
+      </div>
+    </section>
+
+    <section class="section features" aria-labelledby="features-title">
+      <h2 id="features-title">Made for real work</h2>
+      <ul class="feature-grid">
+        <li><b>Up to 16K</b><span>4K, 6K, 8K, 16K, TV sizes, 2× to 4×, or the same size, cleaned up. Print size and DPI shown before you start.</span></li>
+        <li><b>Every kind of picture</b><span>JPEG, PNG, HEIC, TIFF, PSD, camera RAW, SVG, EXR and more. Colour profiles kept.</span></li>
+        <li><b>Before and after</b><span>A full-screen viewer with a slider, side by side, and deep zoom to 200%.</span></li>
+        <li><b>Video to 4K</b><span>Sound kept, HDR handled, and long videos carry on after a restart.</span></li>
+        <li><b>Share on Wi-Fi</b><span>Phones and laptops at home use it by QR code, with an optional guest password.</span></li>
+        <li><b>Private by design</b><span>Everything runs on your computer. Nothing is uploaded unless you choose a cloud service.</span></li>
+      </ul>
+    </section>
+
+    <section id="speed" class="section">
+      <h2>How long it takes</h2>
+      <picture>
+        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="readme/speed-dark-narrow.svg">
+        <source media="(prefers-color-scheme: dark)" srcset="readme/speed-dark.svg">
+        <source media="(max-width: 700px)" srcset="readme/speed-narrow.svg">
+        <img class="art" src="readme/speed.svg" alt="How long a 1 to 2K picture takes to reach 8K on an Apple M4, by mode: Fast a few seconds, Faithful 1 to 2 minutes, Photo-real Balanced 3 to 5 minutes, Natural Balanced 6 to 8 minutes, and the Rich levels 11 to 34 minutes" width="880" loading="lazy">
+      </picture>
+      <picture>
+        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="readme/natural-dark-narrow.svg">
+        <source media="(prefers-color-scheme: dark)" srcset="readme/natural-dark.svg">
+        <source media="(max-width: 700px)" srcset="readme/natural-narrow.svg">
+        <img class="art" src="readme/natural.svg" alt="Natural on Apple Silicon: a tile's working memory fell from 9.6 to 1.8 GB to decode and from 5.4 to 1.9 GB to encode, peak 17.7 to 10 GB, at 8.8 seconds a tile on an M4 Pro" width="880" loading="lazy">
+      </picture>
+    </section>
+
+    <section class="section">
+      <h2>How it works</h2>
+      <picture>
+        <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="readme/pipeline-dark-narrow.svg">
+        <source media="(prefers-color-scheme: dark)" srcset="readme/pipeline-dark.svg">
+        <source media="(max-width: 700px)" srcset="readme/pipeline-narrow.svg">
+        <img class="art" src="readme/pipeline.svg" alt="Your picture goes through auto-suggest, an AI engine, seam-free tiles and a colour lock, and is saved with a deep-zoom viewer" width="880" loading="lazy">
+      </picture>
+      <div class="shots">
+        <img src="images/hero.png" alt="The Re:Solution Photos page" loading="lazy">
+        <img src="images/quality.png" alt="Choosing Natural, with its detail levels and Creativity" loading="lazy">
+        <img src="images/viewer.png" alt="The full-screen before and after viewer" loading="lazy">
+      </div>
+    </section>
+
+    <section id="install" class="section install">
+      <h2>Install in one line</h2>
+      <p class="section-lead">Free, with no account. It downloads what it needs the first time, then works offline.</p>
+      <div class="tabs" role="tablist" aria-label="Your computer">
+        <button role="tab" aria-selected="true" data-os="mac">Mac</button>
+        <button role="tab" aria-selected="false" data-os="windows">Windows</button>
+        <button role="tab" aria-selected="false" data-os="zip">Download the zip</button>
+      </div>
+      <div class="os-panel" data-panel="mac">
+        <p><b>A Mac with Apple Silicon</b> (M1 or newer), macOS 14 or newer. Open <b>Terminal</b> (Command-Space, type Terminal), paste this line and press Return:</p>
+        <div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/swatisrivastava1010/re-solution/main/install.sh | bash</code><button type="button" data-copy>Copy</button></div>
+      </div>
+      <div class="os-panel" data-panel="windows" hidden>
+        <p><b>Windows 10 or 11</b>, 64-bit. An NVIDIA card (RTX 20 / GTX 16 or newer) makes it fast. Open <b>PowerShell</b> from the Start menu, paste this line and press Enter:</p>
+        <div class="cmd"><code>irm https://raw.githubusercontent.com/swatisrivastava1010/re-solution/main/install.ps1 | iex</code><button type="button" data-copy>Copy</button></div>
+      </div>
+      <div class="os-panel" data-panel="zip" hidden>
+        <p>Rather not paste a command? <a href="https://github.com/swatisrivastava1010/re-solution/archive/refs/heads/main.zip">Download the zip</a>, unpack it in your home folder, and double-click <b>Start Re-Solution</b>. The <a href="https://github.com/swatisrivastava1010/re-solution#another-way-download-the-zip">README</a> walks through it.</p>
+      </div>
+    </section>
+
+    <section id="faq" class="section faq">
+      <h2>Questions</h2>
+      <details><summary>Is it really free?</summary><p>Yes. Re:Solution is open source under the MIT licence, with no sign-up and no watermark. Only the optional cloud services cost money, and you pay them directly.</p></details>
+      <details><summary>Does it upload my pictures?</summary><p>No. Everything happens on your computer. A picture only leaves it if you choose a cloud service, and the app shows which one first.</p></details>
+      <details><summary>Photo-real or Natural?</summary><p>Both invent fine detail. Natural keeps foliage, wood grain and small hardware especially crisp and lets you dial Creativity from strict to reimagined; Photo-real keeps flat areas a little smoother and is a bit quicker. Preview styles shows both on your own picture.</p></details>
+      <details><summary>What computer do I need?</summary><p>An Apple Silicon Mac with macOS 14 or newer, or a Windows 10 or 11 PC. Photo-real and Natural need 16 GB of memory on a Mac; on a PC, Photo-real needs an NVIDIA card with 12 GB and Natural one with 16 GB. Other modes run anywhere.</p></details>
+      <details><summary>Can my family use it from their phones?</summary><p>Yes: turn on Share on Wi-Fi, and they scan a QR code. One computer does the work; everyone's jobs wait in one queue.</p></details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><b>Designed by Swati Srivastava</b> · <a href="https://swatisrivastava.in">Portfolio</a> · <a href="https://www.linkedin.com/in/swatisrivastava1010">LinkedIn</a></p>
+    <p>Free and open source under the <a href="https://github.com/swatisrivastava1010/re-solution/blob/main/LICENSE">MIT licence</a>. Built on SeedVR2, Kandinsky ImageSR 2.0 and other people's free work: <a href="https://github.com/swatisrivastava1010/re-solution/blob/main/THIRD_PARTY_LICENSES.md">credits</a>.</p>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>

@@ -461,3 +461,60 @@ The user asked to "include the enhancements" from [Upcello](https://github.com/P
 - Kandinsky ImageSR 2.0 Flash (2B) needs neighbourhood attention, which has no fast Apple Silicon kernel. TAEF1 would be a lossy preview autoencoder.
 - The PyTorch engine hasn't been run on a real NVIDIA card, only on the Mac's own GPU (MPS), where it matches the MLX engine's quality.
 
+
+## v1.3 UI refresh (user request, 2026-12-20)
+
+The user asked to "improve the UI of our project. Make it really nice and interactive and intuitive, colorful", and chose **"Earth & Light, brighter"**: keep the palette, the fonts and the plain-English voice, and add colour and life. The refresh is a layer on top of the existing styles (the `v1.3 refresh` section of `app.css`, plus `js/flow.js`), so every tested rule above still holds.
+
+### Colour
+- **A gradient partner for each kind of work** (`--{mode}-2`). It's a brighter version of the mode colour, used to make gentle gradients:
+
+  | Token | Light | Dark |
+  |---|---|---|
+  | `--photoreal-2` | #A57BC0 | #B48ACB |
+  | `--natural-2` | #9DB33A | #A9BE4E |
+  | `--faithful-2` | #4FA593 | #5FB39B |
+  | `--fast-2` | #E0A43A | #E2A23C |
+  | `--illustration-2` | #E07A93 | #D97690 |
+  | `--cloud-2` | #5B9BD0 | #6FA7DC |
+  | `--video-2` | #7F8BC8 | #8490D0 |
+  | `--brand-2` (the main button's far end) | #C98A2E | #F2C66D |
+
+- **Where the partners appear in full:** the light-theme partners are too pale to carry icons or fills, so at full strength they only decorate: glows, accent bars and the hero.
+- **Where they carry something**, a gradient mixes in only part of the partner, and every point of it keeps WCAG contrast. `tests/test_web.py` checks each case in both themes:
+
+  | Gradient | Mix | Light (worst) | Dark (worst) |
+  |---|---|---|---|
+  | Icon badges (`--m-grad`) | to 50% of the partner | 3.07:1 | 4.63:1 |
+  | Progress fills (`--m-fill`) | to 30% of the partner, on the track | 3.46:1 | 6.09:1 |
+  | A chosen card's wash | the tint into 14% of the partner, under `--text` and `--text-2` | 4.91:1 | 5.37:1 |
+  | The main button's words | on its gradient end | 5.51:1 | 8.70:1 |
+
+- **Declared per element:** `--m-grad` and `--m-fill` are declared on every `[data-theme]` element. A custom property built from `var(--m)` is worked out where it's declared, so one declared only on `:root` would always be Mother Earth.
+- **Quality cards:** each is tinted with its colour. A thin top bar runs from the colour to its partner. The chosen card gets the gradient wash, a glow ring in its colour and a gradient icon badge; the others lift slightly on hover.
+- **Quick-start chips** get gradient icon badges in their mode's colour, and **the chosen size chip** a honey-to-plum bar along its top.
+- **The main buttons** (in the action bar and the hero) warm from Mother Earth into honey, with a soft shine on hover. The action bar gets a thin line in all the mode colours.
+- **The drop zone** gets a soft gradient frame that lights up on hover and drag, and a plum badge.
+- **The steps:** the step to do now has a gradient number with a halo, and the finished rail fades from honey to plum.
+- **Results:** a result card takes its quality's colour as an edge and a progress fill (`cardTheme` in `app.js`). The burst when a job finishes has eight colours, and result pictures zoom gently on hover.
+
+### The landing area
+- **A slow aurora** in the brand accents drifts behind the headline. It runs on a 22-second loop, stands still with reduced motion, and is clipped by `body { overflow-x: clip }`, which keeps sticky bars working.
+- **"bigger and sharper"** in the headline has a plum, honey and olive gradient.
+- **Two clear actions:** **Choose pictures** and **Try a sample**. The second scrolls to the samples, and shows only while samples are on offer.
+- **A before/after demo** sits beside the copy, and stacks under it on phones.
+  - **The pictures:** `samples/demo-before.jpg` and `demo-after.jpg` are the same crop of the food sample. "Before" is a 256 px copy enlarged plainly; "after" is Natural's 4× at Creativity 0. They come from `scripts/make_showcase.py`, and the caption says what they are.
+  - **Control:** it's a keyboard and screen-reader slider (`role="slider"`, arrow keys, Page Up/Down, Home/End, a spoken value). It can be dragged or clicked, with touch scrolling left alone.
+  - **The sweep:** while idle and on screen, it sweeps across once every few seconds, never with reduced motion and never again once someone has touched it.
+- **Once pictures are in**, the hero folds to a short title, so the page stays short.
+
+### The progress stepper
+- **What it is:** a row of five steps, **Add → Size → Quality → Save → Upscale**, between the hero and the form (`nav#photo-flow`, "Your progress").
+- **What each step shows:** its own colour (honey, lake, the quality in use, pine, Mother Earth) and its current choice, read from the summaries `app.js` keeps up to date ("8K (8192 px)", "Natural · Balanced", "JPEG, 300 DPI", "3 pictures").
+- **States:** finished steps get a tick, and the one to do now is outlined, with a gentle pulse.
+- **Clicking a step** opens it if it was folded, scrolls to it and focuses its first control. **Upscale** goes to the button.
+- **On phones** it shrinks to five icon tiles.
+- **No new coupling:** it only observes the page, so `app.js` needs nothing from it.
+
+### Also fixed
+- **The router hid the picture tray.** It hid every element with `data-view`, and the picture tray has `data-view="grid"`, so after a visit to Videos, Settings or About, the pictures you'd added were out of sight until the next change. The router now only switches `.view[data-view]` sections.

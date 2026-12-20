@@ -99,7 +99,8 @@ def test_readme_screenshots_come_from_docs_images():
     local = [t for t in _links(_text(README)) if not t.startswith(_REMOTE)]
     pictures = [t for t in local if t.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"))]
     assert pictures, "the README should show the app"
-    assert all(t.startswith("docs/images/") for t in pictures), pictures
+    # Screenshots live in docs/images; the generated artwork and showcase pictures in docs/readme.
+    assert all(t.startswith(("docs/images/", "docs/readme/")) for t in pictures), pictures
 
 
 def test_every_model_is_credited():
@@ -363,16 +364,17 @@ RETIRED_SCREENSHOTS = {"compare.png"}
 # retaken screenshot fails here: look at it, make its alt text and caption describe what it shows now,
 # then put its new SHA-256 here.
 SCREENSHOT_FINGERPRINTS = {
-    "batch.png": "d2124586962c9cead21b724a54700618c3ceb39845901cd4169a081e242aa8cd",
-    "hero.png": "6f17bb4842c847287a9f9446db291bafe7253e2e1486ae23b51c4a0b91e0e8b0",
+    "batch.png": "85e18b87d510c4185457b2b81a4679a16362d5ad46f03f32a17415b89d0e8c35",
+    "hero.png": "e43ef825c0eacbcfe64e58af43154ffca6a1b9ffbe2e2da051cf2af17dbe4647",
     "phone.png": "a016da90def2b77814a5dbc27446b98b2f6e89c7e2159b38907706b1cd557de7",
-    "preview-styles.png": "24957dfee6e865d6cfbea604854cf858fefaa4c4165d5f0241748846069041f3",
+    "preview-styles.png": "c5715819fd006a5bf9be993a276650bf926a8146f3df5dcfe567f21fcd3c8179",
+    "quality.png": "dc8e386cc1bbee4df28750dc4ce2f19edf8adb696993fa383c99dafac168f386",
     "share.png": "9ba7d92c50e6e556a53433ef5b5512150cbacc35c54721ff8e199f3126fed3cd",
     "video-compare.png": "78e53c673c5cbe3f7c3d3ed1566c3e51e3929515be5b87ddd3c8afab4981d71e",
-    "viewer-zoom.png": "db979ea6d537e1f5b2ed2df47a307fe378a276250e9f8c958389f04f370aa1bf",
-    "viewer.png": "8212fcba1e06d44f2a5748349fb7ebd842c89d02a765eefa824f649ceb525f27",
-    "wizard.png": "4a7f627e2b96590863a28fea15cdb7993996a551b1527636c89ccbce43cb6796",
-    "workspace.png": "fbd4b03c7bbf16199028944371b223d1505de7f4f2a29d4a7b3ed4f444b9cbe7",
+    "viewer-zoom.png": "a8cd4e71b1127eff4343493c7f27c694feeec10566d1ae94ce7b17f4828f21d3",
+    "viewer.png": "ed7417a2ae82549bfc2107fd9caf83f7b654331aebda37022db3249eb56870e4",
+    "wizard.png": "6d15b5890aa829fe83c2d11bc8ae554e1bb3d18a6bd1ce314ba6ae3522801f0f",
+    "workspace.png": "fa5e52a8f91161a8dd9015594a1ba79a2d5a63126e29b72c62d5fdcd8dd99166",
 }
 
 
@@ -540,3 +542,33 @@ def test_plan_task_15_is_ticked_off():
     plan = _text(PLAN)
     task = plan[plan.index("### Task 15:") : plan.index("### Task 16:")]
     assert "- [ ]" not in task and task.count("- [x]") == 4
+
+
+# --- The README's artwork and the website ---------------------------------------------------------------
+
+
+def test_readme_artwork_is_up_to_date():
+    """docs/readme/*.svg are generated (scripts/generate_readme_art.py), so charts can't drift from the app."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("readme_art", ROOT / "scripts" / "generate_readme_art.py")
+    art = importlib.util.module_from_spec(spec)
+    sys.modules["readme_art"] = art  # dataclasses look their module up there
+    spec.loader.exec_module(art)
+    stale = [name for name, content in art.render().items()
+             if (ROOT / "docs" / "readme" / name).read_text(encoding="utf-8") != content]  # fmt: skip
+    assert not stale, f"run scripts/generate_readme_art.py: {stale} are out of date"
+
+
+def test_every_website_file_it_links_to_exists():
+    """site/index.html's own links resolve once scripts/build_site.py puts the site together."""
+    page = _text(ROOT / "site" / "index.html")
+    where = {"readme/": ROOT / "docs" / "readme", "images/": ROOT / "docs" / "images", "fonts/": ROOT / "upscaler" / "web" / "fonts"}
+    refs = set(re.findall(r'(?:src|href|srcset)="([^"#:]+)"', page)) | set(re.findall(r'url\("([^"]+)"\)', _text(ROOT / "site" / "style.css")))
+    missing = []
+    for ref in refs:
+        prefix = next((p for p in where if ref.startswith(p)), None)
+        path = where[prefix] / ref[len(prefix):] if prefix else ROOT / "site" / ref
+        if not path.is_file():
+            missing.append(ref)
+    assert not missing, f"the website links to files that don't exist: {sorted(missing)}"

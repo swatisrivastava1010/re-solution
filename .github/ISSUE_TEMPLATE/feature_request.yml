@@ -1,0 +1,25 @@
+name: An idea or a wish
+description: Something Re:Solution could do, or do better.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe it in your own words. What are you trying to make, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: An example
+      description: A picture you'd upscale, a screenshot of something similar elsewhere, or the steps you'd like to take.
+  - type: checkboxes
+    id: who
+    attributes:
+      label: Who is it for?
+      options:
+        - label: Me, on my own computer
+        - label: Family or friends using it over Wi-Fi
+        - label: A design or print workflow
+        - label: Scripts or the command line

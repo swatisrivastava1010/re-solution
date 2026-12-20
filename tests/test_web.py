@@ -23,7 +23,7 @@ import pytest
 WEB = Path(__file__).resolve().parents[1] / "upscaler" / "web"
 SCRIPTS = [
     "wizard.js", "js/lifecycle.js", "js/compare.js", "js/deepzoom.js", "js/styles.js", "js/viewer.js",
-    "js/videocompare.js", "app.js",
+    "js/videocompare.js", "js/flow.js", "app.js",
 ]  # in the order index.html loads them (lifecycle.js before the viewers that use it)
 FILES = ["index.html", "app.css", "icons.svg", *SCRIPTS]
 
@@ -3248,3 +3248,146 @@ def test_about_page_credits_natural_and_upcello():
                   "FLUX.1-schnell autoencoder", "Black Forest Labs", "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
                   "Upcello", "https://github.com/PowerBeef/Upcello", "Diffusers"):
         assert words in about, words
+
+
+
+# --- v1.3 UI refresh: the landing demo, the progress stepper and the colour gradients ----------------
+
+
+def _tag(tag_id: str) -> dict:
+    return next(attrs for _, attrs, _ in parse_index().tags if attrs.get("id") == tag_id)
+
+
+def test_landing_demo_is_an_accessible_before_after_slider():
+    frame = _tag("demo-frame")
+    assert frame["role"] == "slider" and frame["tabindex"] == "0" and frame.get("aria-label")
+    assert (frame["aria-valuemin"], frame["aria-valuemax"], frame["aria-valuenow"]) == ("0", "100", "50")
+    assert frame.get("aria-valuetext") and frame.get("aria-orientation") == "horizontal"
+    images = [attrs for tag, attrs, _ in parse_index().tags if tag == "img" and "demo-" in (attrs.get("class") or "")]
+    assert sorted(attrs["src"] for attrs in images) == ["samples/demo-after.jpg", "samples/demo-before.jpg"]
+    for attrs in images:
+        assert attrs.get("alt") == "" and (WEB / attrs["src"]).is_file()  # the slider itself is labelled
+        assert (attrs.get("width"), attrs.get("height")) == ("640", "420")  # no layout shift while loading
+    html = read("index.html")
+    assert "A 256-pixel piece of the food sample, enlarged 4× by Natural" in html  # says honestly what it shows
+    listed = json.loads(read("samples/samples.json"))
+    assert not any("demo-" in json.dumps(entry) for entry in listed)  # not a "Try a sample" picture
+
+
+def test_landing_demo_works_by_pointer_and_keyboard_and_sweeps_only_when_allowed():
+    flow = read("js/flow.js")
+    for event in ("pointerdown", "pointermove", "pointerup", "keydown", "setPointerCapture"):
+        assert event in flow, event
+    for key in ("ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"):
+        assert f"'{key}'" in flow, key
+    assert "prefers-reduced-motion: reduce" in flow  # no sweep for people who asked for less motion
+    assert "touched" in flow and "IntersectionObserver" in flow  # stops once used; runs only on screen
+    css = read("app.css")
+    assert re.search(r"\.demo-frame:focus-visible \{[^}]*outline:", css)
+    motion = css[css.rindex("@media (prefers-reduced-motion: reduce)"):]
+    for rule in (".intro::before { animation: none; }", ".flow-step[aria-current=\"step\"] .flow-dot { animation: none; }"):
+        assert rule in motion, rule
+
+
+def test_hero_has_clear_actions_and_folds_once_pictures_are_in():
+    actions = [attrs for tag, attrs, _ in parse_index().tags if tag == "button" and attrs.get("data-pick") == "photo-input"]
+    assert any("btn-primary" in (attrs.get("class") or "") for attrs in actions)  # "Choose pictures" up top
+    assert "hidden" in _tag("hero-sample")  # shown only while samples are on offer
+    css = read("app.css")
+    assert ".intro.is-compact .demo, .intro.is-compact .hero-actions { display: none; }" in css
+    assert "is-compact" in read("js/flow.js")
+
+
+def test_progress_stepper_follows_the_steps():
+    nav = _tag("photo-flow")
+    assert nav.get("aria-label") == "Your progress"
+    steps = [attrs for tag, attrs, _ in parse_index().tags if tag == "button" and "flow-step" in (attrs.get("class") or "")]
+    assert [attrs["data-target"] for attrs in steps] == [
+        "photo-step-files", "photo-step-size", "photo-step-mode", "photo-step-file", "photo-start"]
+    ids = {attrs.get("id") for _, attrs, _ in parse_index().tags}
+    assert all(attrs["data-target"] in ids for attrs in steps)
+    flow = read("js/flow.js")
+    assert "aria-current" in flow and "'step'" in flow  # the step to do now
+    assert "data-state" in flow and "step-summary" in flow  # read from the steps app.js keeps up to date
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_stepper_model_and_slider_keys():
+    model, keys, words = run_module("js/flow.js", (
+        "[m.flowModel([{state: 'done', summary: '1 picture'}, {state: 'done', summary: '8K'},"
+        " {state: 'done', summary: ''}, {state: 'ready', summary: 'JPEG'}], '1 picture',"
+        " ['A', 'B', 'C', 'D', 'Ready', 'Add first']),"
+        " [m.demoKeyStep('ArrowLeft', 50, false), m.demoKeyStep('ArrowRight', 98, false), m.demoKeyStep('Home', 40),"
+        "  m.demoKeyStep('PageUp', 50), m.demoKeyStep('ArrowUp', 50, true), m.demoKeyStep('Tab', 50)],"
+        " [m.demoValueText(50), m.demoValueText(0), m.demoValueText(100), m.demoValueText(30)]]"
+    ))
+    assert [item["state"] for item in model] == ["done", "done", "done", "ready", "ready"]
+    assert [item["detail"] for item in model] == ["1 picture", "8K", "C", "JPEG", "1 picture"]
+    assert [item["current"] for item in model] == [False, False, False, False, True]  # Upscale is next
+    assert keys == [45, 100, 0, 70, 60, None]
+    assert words == ["Half before, half after", "All after", "All before", "30% before, 70% after"]
+    empty = run_module("js/flow.js", (
+        "m.flowModel([{state: 'todo'}, {state: 'ready'}, {state: 'ready'}, {state: 'ready'}], '',"
+        " ['A', 'B', 'C', 'D', 'Ready', 'Add first'])"))
+    assert [item["current"] for item in empty] == [True, False, False, False, False]
+    assert empty[4]["detail"] == "Add first"
+
+
+def test_every_kind_of_work_has_a_gradient_partner_in_every_theme():
+    blocks = [_declarations(_light_block()), *(_declarations(block) for block in _dark_blocks())]
+    for mode in MODE_COLOURS:
+        for block in blocks:
+            assert f"{mode}-2" in block, f"--{mode}-2 is missing from a theme"
+        assert f'[data-theme="{mode}"] {{ --m-2: var(--{mode}-2); }}' in read("app.css")
+
+
+def test_gradients_keep_icons_fills_and_words_readable():
+    """Where a gradient carries an icon, a progress fill or words, every point of it still reads (WCAG)."""
+    problems = []
+    for theme, tokens in _themes().items():
+        surface_2 = _colour(tokens, tokens["surface-2"])
+        for mode in MODE_COLOURS:
+            m, partner, tint = f"var(--{mode})", f"var(--{mode}-2)", f"var(--{mode}-tint)"
+            icon = _colour(tokens, tokens["on-primary"])
+            # The icon badge (--m-grad) runs to half the partner; the icon sits over its first half.
+            for share in (0, 25, 50):
+                ratio = _contrast(icon, _colour(tokens, f"color-mix(in srgb, {partner} {share}%, {m})"))
+                if ratio < 3.0:
+                    problems.append(f"{theme}: icon on {mode}'s gradient at {share}% is {ratio:.2f}:1")
+            # The progress fill (--m-fill) runs to 30% of the partner, on the track.
+            for share in (0, 30):
+                ratio = _contrast(_colour(tokens, f"color-mix(in srgb, {partner} {share}%, {m})"), surface_2)
+                if ratio < 3.0:
+                    problems.append(f"{theme}: {mode}'s progress fill at {share}% is {ratio:.2f}:1")
+            # A chosen card's wash runs from the tint to 14% of the partner; its words are --text and --text-2.
+            wash = _colour(tokens, f"color-mix(in srgb, {partner} 14%, {tint})")
+            for word in ("text", "text-2"):
+                ratio = _contrast(_colour(tokens, tokens[word]), wash)
+                if ratio < 4.5:
+                    problems.append(f"{theme}: {word} on a chosen {mode} card is {ratio:.2f}:1")
+        # The main button's gradient, under its words.
+        button_end = _colour(tokens, "color-mix(in srgb, var(--brand-2) 42%, var(--primary))")
+        ratio = _contrast(_colour(tokens, tokens["on-primary"]), button_end)
+        if ratio < 4.5:
+            problems.append(f"{theme}: the main button's words on its gradient end are {ratio:.2f}:1")
+    assert not problems, problems
+
+
+def test_gradient_helpers_follow_each_kind_of_work():
+    # A custom property made from var(--m) is worked out where it's declared, so the helpers must be
+    # declared on every element that sets a kind of work, not only on :root.
+    css = read("app.css")
+    assert re.search(r":root, \[data-theme\] \{\s*--m-grad:", css)
+
+
+def test_router_hides_only_page_sections():
+    # The picture tray has data-view="grid" too; the router once hid it on every visit to another tab.
+    js = read("app.js")
+    assert "$$('.view[data-view]')" in js and "$$('[data-view]')" not in js
+
+
+def test_result_cards_take_their_quality_colour():
+    js = read("app.js")
+    assert "card.setAttribute('data-theme', cardTheme(group.jobs));" in js
+    css = read("app.css")
+    assert '.job[data-theme]:not([data-theme="neutral"]) .progress > span { background-image: var(--m-fill); }' in css

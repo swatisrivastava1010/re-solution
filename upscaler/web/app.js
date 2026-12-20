@@ -1969,7 +1969,9 @@
     if (name !== state.view && videoCompare && videoCompare.isOpen()) videoCompare.close();
     if (name !== state.view) stopCardVideo();
     state.view = name;
-    for (const view of $$('[data-view]')) view.hidden = view.dataset.view !== name;
+    // Only the pages themselves: the picture tray also has a data-view (grid or list), and hiding it here
+    // left the pictures out of sight after a visit to another tab.
+    for (const view of $$('.view[data-view]')) view.hidden = view.dataset.view !== name;
     const inApp = ROUTES.includes(name);
     el.tabs.hidden = !inApp;
     el.results.hidden = !(name === 'photos' || name === 'videos');
@@ -4969,6 +4971,7 @@
       }
       if (kind === 'batch') updateBatchCard(card, group);
       else updateJobCard(card, group.jobs[0]);
+      card.setAttribute('data-theme', cardTheme(group.jobs));
       const expected = previous ? previous.nextSibling : el.jobList.firstChild;
       if (card !== expected) el.jobList.insertBefore(card, expected);
       previous = card;
@@ -5523,6 +5526,13 @@
     let text = parts.join(', ');
     if (!tag) text = text.charAt(0).toUpperCase() + text.slice(1);
     return tag ? [tag, ' ', text] : text;
+  }
+
+  /** A result card's colour: its quality's, when all its jobs share one (a coloured edge and progress bar). */
+  function cardTheme(jobs) {
+    const themes = new Set((jobs || []).map((job) => (job.kind === 'video' ? 'video'
+      : job.kind === 'image' && job.options ? modeTheme(job.options.mode) : 'neutral')));
+    return themes.size === 1 ? themes.values().next().value : 'neutral';
   }
 
   function jobThumb(job, view) {

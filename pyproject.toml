@@ -1,6 +1,6 @@
 [project]
 name = "upscaler"
-version = "1.0.0"
+version = "1.2.0"
 description = "Re:Solution - free local image (up to 16K) and video (4K) upscaler for family and friends"
 requires-python = ">=3.12,<3.13"
 license = "MIT"

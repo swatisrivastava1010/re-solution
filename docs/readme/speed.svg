@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="398" viewBox="0 0 880 398" role="img" aria-labelledby="title desc">
+<title id="title">How long a 1–2K picture takes to reach 8K on an M4</title>
+<desc id="desc">Bars for each mode, from the app's own estimates for an Apple M4 with 16 GB: Fast 2–3 s; Illustration 7–13 s; Faithful 1–2 min; Photo-real · Balanced 3–5 min; Natural · Balanced 6–8 min; Photo-real · Rich 11–21 min; Natural · Rich 17–34 min.</desc>
+<defs><linearGradient id="canvas" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#F4F1E2"/></linearGradient><radialGradient id="g0" cx="880" cy="0" r="360" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9DB33A" stop-opacity="0.12"/><stop offset="1" stop-color="#9DB33A" stop-opacity="0"/></radialGradient><linearGradient id="b-photoreal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E57A0"/><stop offset="1" stop-color="#B38BD0"/></linearGradient><linearGradient id="b-natural" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5A6A12"/><stop offset="1" stop-color="#9DB33A"/></linearGradient><linearGradient id="b-faithful" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F6B5E"/><stop offset="1" stop-color="#4FA593"/></linearGradient><linearGradient id="b-fast" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8731A"/><stop offset="1" stop-color="#E9B04A"/></linearGradient><linearGradient id="b-illustration" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A3455E"/><stop offset="1" stop-color="#E07A95"/></linearGradient><linearGradient id="b-cloud" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F5F86"/><stop offset="1" stop-color="#5FA2D6"/></linearGradient><linearGradient id="b-video" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4A5687"/><stop offset="1" stop-color="#8592D6"/></linearGradient></defs>
+<rect width="880" height="398" rx="22" fill="url(#canvas)"/><rect width="880" height="398" rx="22" fill="url(#g0)"/><rect x="0.5" y="0.5" width="879" height="397" rx="21.5" fill="none" stroke="#E3DCC6"/>
+<text x="24" y="40" font-family="Georgia, 'Noto Serif', 'Times New Roman', serif" font-size="22" font-weight="600" fill="#513229" text-anchor="start">How long it takes</text>
+<text x="24" y="62" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#76635A" text-anchor="start">A 1–2K picture to 8K on an Apple M4 (16 GB). Faster on newer Macs and NVIDIA cards.</text>
+<text x="24" y="109" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#513229" text-anchor="start">Fast</text>
+<rect x="214" y="97" width="556" height="16" rx="8" fill="#ECE6D2"/>
+<rect x="214" y="97" width="25.9" height="16" rx="8" fill="url(#b-fast)" fill-opacity="0.35"/>
+<rect x="214" y="97" width="17.9" height="16" rx="8" fill="url(#b-fast)"/>
+<text x="856" y="109" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B5548" text-anchor="end">2–3 s</text>
+<text x="24" y="147" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#513229" text-anchor="start">Illustration</text>
+<rect x="214" y="135" width="556" height="16" rx="8" fill="#ECE6D2"/>
+<rect x="214" y="135" width="44.2" height="16" rx="8" fill="url(#b-illustration)" fill-opacity="0.35"/>
+<rect x="214" y="135" width="32.21" height="16" rx="8" fill="url(#b-illustration)"/>
+<text x="856" y="147" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B5548" text-anchor="end">7–13 s</text>
+<text x="24" y="185" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#513229" text-anchor="start">Faithful</text>
+<rect x="214" y="173" width="556" height="16" rx="8" fill="#ECE6D2"/>
+<rect x="214" y="173" width="148.03" height="16" rx="8" fill="url(#b-faithful)" fill-opacity="0.35"/>
+<rect x="214" y="173" width="104.89" height="16" rx="8" fill="url(#b-faithful)"/>
+<text x="856" y="185" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B5548" text-anchor="end">1–2 min</text>
+<text x="24" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#513229" text-anchor="start">Photo-real · Balanced</text>
+<rect x="214" y="211" width="556" height="16" rx="8" fill="#ECE6D2"/>
+<rect x="214" y="211" width="222.12" height="16" rx="8" fill="url(#b-photoreal)" fill-opacity="0.35"/>
+<rect x="214" y="211" width="157.13" height="16" rx="8" fill="url(#b-photoreal)"/>
+<text x="856" y="223" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B5548" text-anchor="end">3–5 min</text>
+<text x="24" y="261" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#513229" text-anchor="start">Natural · Balanced</text>
+<rect x="214" y="249" width="556" height="16" rx="8" fill="#ECE6D2"/>
+<rect x="214" y="249" width="267.27" height="16" rx="8" fill="url(#b-natural)" fill-opacity="0.35"/>
+<rect x="214" y="249" width="230.94" height="16" rx="8" fill="url(#b-natural)"/>
+<text x="856" y="261" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B5548" text-anchor="end">6–8 min</text>
+<text x="24" y="299" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#513229" text-anchor="start">Photo-real · Rich</text>
+<rect x="214" y="287" width="556" height="16" rx="8" fill="#ECE6D2"/>
+<rect x="214" y="287" width="438.93" height="16" rx="8" fill="url(#b-photoreal)" fill-opacity="0.35"/>
+<rect x="214" y="287" width="310.23" height="16" rx="8" fill="url(#b-photoreal)"/>
+<text x="856" y="299" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B5548" text-anchor="end">11–21 min</text>
+<text x="24" y="337" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#513229" text-anchor="start">Natural · Rich</text>
+<rect x="214" y="325" width="556" height="16" rx="8" fill="#ECE6D2"/>
+<rect x="214" y="325" width="556" height="16" rx="8" fill="url(#b-natural)" fill-opacity="0.35"/>
+<rect x="214" y="325" width="397.67" height="16" rx="8" fill="url(#b-natural)"/>
+<text x="856" y="337" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#6B5548" text-anchor="end">17–34 min</text>
+<text x="24" y="380" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#76635A" text-anchor="start">Bars use a square-root scale. Solid: the smaller picture; faded: the larger one.</text>
+</svg>

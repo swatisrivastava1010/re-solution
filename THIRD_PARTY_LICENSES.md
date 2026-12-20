@@ -119,6 +119,10 @@ The "Try a sample" pictures in `upscaler/web/samples/` are public domain or CC0,
 | `food.jpg` | Assortment of fruits, vegetables, nuts and grains (USDA ARS image K3839-3) | Keith Weller, USDA Agricultural Research Service | Public domain (U.S. federal government work) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Foods_(cropped).jpg) |
 | `illustration.jpg` | Under the Wave off Kanagawa (The Great Wave), ca. 1830–32 | Katsushika Hokusai; The Metropolitan Museum of Art, H. O. Havemeyer Collection | CC0 (Met Open Access) | [The Met collection](https://www.metmuseum.org/art/collection/search/45434) |
 
+### Showcase pictures
+
+The README's showcase and the website also upscale six public-domain pictures from The Metropolitan Museum of Art's [Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) collection (CC0), kept in `docs/readme/sources/`: a bedroom from the Sagredo Palace (Abbondio Stazio), the Damascus Room, a pair of armchairs, a self-portrait by Pierre Petit, a pocket watch by Robert Roskell, and *A Vase of Flowers* by Margareta Haverman (1716). [docs/readme/sources/CREDITS.md](docs/readme/sources/CREDITS.md) lists their accession numbers and links. The before-and-after pictures made from them (`docs/readme/showcase-*.jpg`, `docs/readme/feature-*.jpg`, `site/assets/showcase/`) and from the samples above are shared under the same terms.
+
 ## About the GPL parts
 
 Some downloaded libraries contain code under the GPL: the `ffmpeg` program inside imageio-ffmpeg (GPL-2.0-or-later on a Mac, GPL-3.0-or-later on Windows, because those builds include GPL parts; see [ffmpeg.org/legal.html](https://ffmpeg.org/legal.html)), the x264 and x265 libraries that come with PyAV's FFmpeg, the x265 library inside pillow-heif, and the x264 and x265 libraries in OpenCV's macOS download. Others are under the LGPL: PyAV's FFmpeg libraries (LGPL-3.0-or-later), LibRaw (inside rawpy; also available under CDDL-1.0), libheif and libde265 (inside pillow-heif), and OpenCV's FFmpeg and Qt libraries.
