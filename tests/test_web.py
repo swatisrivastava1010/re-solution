@@ -61,6 +61,7 @@ CONTRACT = [
     "/api/jobs/{x}/zip",
     "/api/events",
     "/api/photoreal/download",
+    "/api/natural/download",  # Natural's (Kandinsky ImageSR 2.0's) one-time download, like Photo-real's
     "/api/providers/{x}/guide",
     "/api/providers/{x}/key",
     "/api/providers/{x}/session-key",
@@ -309,7 +310,7 @@ def _design_tokens() -> dict[str, tuple[str, str]]:
     section = text[text.index('### Visual identity: "Earth & Light"'):]
     named_rows = {"Mode Photo-real": "photoreal", "Mode Faithful": "faithful", "Mode Fast": "fast",
                   "Mode Illustration": "illustration", "Mode Cloud": "cloud", "Mode Video": "video",
-                  "Status queued": "queued"}
+                  "Mode Natural": "natural", "Status queued": "queued"}
     tokens: dict[str, tuple[str, str]] = {}
     for line in section.splitlines():
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
@@ -345,7 +346,7 @@ TEXT_PAIRS = [
 ]
 
 # The colour of each kind of work (DESIGN "UX direction"), always shown with an icon and a label.
-MODE_COLOURS = ["photoreal", "faithful", "fast", "illustration", "cloud", "video"]
+MODE_COLOURS = ["photoreal", "natural", "faithful", "fast", "illustration", "cloud", "video"]
 for _mode in MODE_COLOURS:
     TEXT_PAIRS += [
         (_mode, f"{_mode}-tint"), (_mode, "page"), (_mode, "surface"), (_mode, "surface-raised"),
@@ -621,8 +622,8 @@ def test_every_mode_has_its_colour_and_icon():
     for mode in MODE_COLOURS:
         assert re.search(rf'\[data-theme="{mode}"\]', css), f"no colour rule for {mode}"
     symbols = set(re.findall(r'<symbol[^>]*\bid="i-([a-z0-9-]+)"', read("icons.svg")))
-    # Photo-real sparkles, Faithful shield-check, Fast bolt, Illustration brush, Cloud cloud, Video film.
-    assert {"sparkle", "shield-check", "bolt", "brush", "cloud", "film"} <= symbols
+    # Photo-real sparkles, Natural leaf, Faithful shield-check, Fast bolt, Illustration brush, Cloud cloud, Video film.
+    assert {"sparkle", "leaf", "shield-check", "bolt", "brush", "cloud", "film"} <= symbols
 
 
 def test_danger_buttons_use_their_own_text_colour():
@@ -1105,7 +1106,8 @@ def test_auto_suggest_preselects_but_the_users_choice_wins():
 def test_preview_routes_map_to_choices():
     results = run_app_js(
         "[m.routeChoice('photoreal:rich'), m.routeChoice('photoreal:balanced'), m.routeChoice('faithful'),"
-        " m.routeChoice('fast'), m.routeChoice('original'), m.DEFAULT_PREVIEW_ROUTES]"
+        " m.routeChoice('fast'), m.routeChoice('original'), m.DEFAULT_PREVIEW_ROUTES, m.routeChoice('natural:gentle'),"
+        " m.routeChoice('natural')]"
     )
     assert results[:5] == [
         {"mode": "photoreal", "level": "rich"},
@@ -1114,7 +1116,9 @@ def test_preview_routes_map_to_choices():
         {"mode": "fast", "level": None},
         None,
     ]
-    assert results[5] == ["photoreal:balanced", "photoreal:rich", "photoreal:gentle", "faithful", "fast"]
+    # preview.PREVIEW_ROUTES: Natural Balanced sits between Photo-real's levels and Faithful.
+    assert results[5] == ["photoreal:balanced", "photoreal:rich", "photoreal:gentle", "natural:balanced", "faithful", "fast"]
+    assert results[6:] == [{"mode": "natural", "level": "gentle"}, {"mode": "natural", "level": "balanced"}]
 
 
 @pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
@@ -1777,7 +1781,7 @@ def test_redrawing_the_picture_list_keeps_keyboard_focus():
         assert f"'data-focus': '{spot}'" in item, spot
     # The details drawer is redrawn as its picture changes; focus stays on the same control.
     details = _function(app, "renderDrawer") + _function(app, "drawerContent") + _function(app, "suggestionBlock")
-    assert "data-focus" in _function(app, "renderDrawer")
+    assert "data-focus" in _function(app, "drawerContent")
     for spot in ("remove", "suggestion", "styles"):
         assert f"'data-focus': '{spot}'" in details, spot
     # Preview styles replaces its opener while it's open, so focus goes back to the new one on close.
@@ -2060,21 +2064,24 @@ def test_filter_chips_count_and_show_the_right_pictures():
         {"id": "sharp", "status": "ready", "warnings": [], "suggestion": {"mode": "faithful_sharp", "faces": 0, "reasons": []}},
         {"id": "group", "status": "ready", "warnings": [], "suggestion": {"mode": "photoreal", "faces": 3}},
         {"id": "checking", "status": "checking", "warnings": []},
+        {"id": "leafy", "status": "ready", "warnings": [], "suggestion": {"mode": "natural", "faces": 0}},
     ]
     choice = "(item) => ({mode: (item.suggestion || {}).mode || 'photoreal'})"
-    counts, attention, people, faithful, everything = run_app_js(
+    counts, attention, people, faithful, everything, natural = run_app_js(
         f"[m.filterCounts({js(items)}, {choice}),"
         f" m.filterItems({js(items)}, 'attention', {choice}).map((i) => i.id),"
         f" m.filterItems({js(items)}, 'people', {choice}).map((i) => i.id),"
         f" m.filterItems({js(items)}, 'faithful', {choice}).map((i) => i.id),"
-        f" m.filterItems({js(items)}, 'all', {choice}).length]"
+        f" m.filterItems({js(items)}, 'all', {choice}).length,"
+        f" m.filterItems({js(items)}, 'natural', {choice}).map((i) => i.id)]"
     )
-    assert counts == {"all": 7, "attention": 2, "photoreal": 3, "faithful": 2, "people": 2}
+    assert counts == {"all": 8, "attention": 2, "photoreal": 3, "natural": 1, "faithful": 2, "people": 2}
     assert attention == ["broken", "warned"]
     assert people == ["faces", "group"]  # the server's face count when it sends one, else the reasons
     assert faithful == ["faces", "sharp"]
-    assert everything == 7
-    for label in ("All", "Needs attention", "Photo-real", "Faithful", "Has people"):
+    assert natural == ["leafy"]
+    assert everything == 8
+    for label in ("All", "Needs attention", "Photo-real", "Natural", "Faithful", "Has people"):
         assert f"'{label}'" in read("app.js"), label
 
 
@@ -2583,7 +2590,8 @@ def test_video_compare_is_two_frames_with_one_control_bar_and_no_slider():
                   "'Mute (M)'", "'This video has no sound'", "{ id: 'fit', label: 'Fit' }", "{ id: '1', label: '100%' }",
                   "{ id: '2', label: '200%' }", "'Preparing the comparison… '"):
         assert words in module, words
-    assert run_module("js/videocompare.js", "m.SPEEDS") == [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
+    if NODE is not None:  # the rest of this test reads the files, so it runs without Node too
+        assert run_module("js/videocompare.js", "m.SPEEDS") == [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
     # Kept in step: the upscaled player leads, drift over half a frame is corrected at most every 250 ms (so
     # the two show the same frame, not 55 next to 56), both wait while either loads.
     assert "const leader = upscaled;" in module and "const follower = original;" in module
@@ -3100,3 +3108,143 @@ def test_the_picture_list_is_one_tab_stop_with_arrow_keys():
     html = read("index.html")
     assert 'id="tray-keys"' in html and "arrow keys" in html
     assert ".tray:has(.tray-items :focus-visible, .tray-strip :focus-visible) .tray-keys {" in read("app.css")
+
+
+# --- Natural (Kandinsky ImageSR 2.0) and "Same size, cleaned up" ------------------------------------
+
+_NATURAL_LEVELS = [
+    {"id": "balanced", "label": "Balanced", "description": "Natural 2×, then the Fast model.", "eta_hint": "About 6 minutes"},
+    {"id": "rich", "label": "Rich", "description": "Natural 4×.", "eta_hint": "About 26 minutes"},
+    {"id": "gentle", "label": "Gentle", "description": "Natural 2×, then a plain resize.", "eta_hint": "About 6 minutes"},
+]
+_NATURAL_STATUS = {
+    "photoreal": {"supported": True, "downloaded": True},
+    "natural": {"supported": True, "downloaded": False, "download_gb": 8.1},
+    "image_modes": [
+        {"id": "photoreal", "label": "Photo-real", "available": True},
+        {"id": "natural", "label": "Natural", "available": True, "levels": _NATURAL_LEVELS},
+        {"id": "faithful", "label": "Faithful", "available": True},
+    ],
+}
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_natural_is_a_generative_sibling_of_photoreal():
+    status = _NATURAL_STATUS
+    results = run_app_js(
+        "[m.isGenerative('photoreal'), m.isGenerative('natural'), m.isGenerative('faithful'), m.isGenerative(null),"
+        " m.GENERATIVE_MODES, m.modeTheme('natural'), m.modeTheme('natural:rich'), m.modeIcon('natural'),"
+        f" m.modeLabelFor('natural', 'image', {js(status)}, 'rich'), m.modeLabelFor('natural', 'image', {{}}, 'gentle'),"
+        f" m.levelsFor('natural', {{}}).map((l) => l.id), m.levelsFor('natural', {js(status)})[0].description,"
+        f" m.levelsFor('photoreal', {js(status)}).map((l) => l.id)]"
+    )
+    assert results == [
+        True, True, False, False, ["photoreal", "natural"], "natural", "natural", "leaf",
+        "Natural · Rich", "Natural · Gentle", ["balanced", "rich", "gentle"], "Natural 2×, then the Fast model.",
+        ["balanced", "rich", "gentle"],
+    ]
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_natural_keeps_its_level_and_uses_the_creative_controls():
+    selectable = ["photoreal", "natural", "faithful"]
+    batch = {"mode": "natural", "level": "rich", "explicit": True, "levelExplicit": True}
+    options_batch = {"size": "1x", "level": "balanced", "strength": 80, "creativity": 50, "stayClose": 20,
+                     "grain": "off", "format": "jpeg", "dpi": 300}
+    choices = [{"id": "a", "mode": "natural", "level": "rich"}, {"id": "b", "mode": "photoreal", "level": "rich"},
+               {"id": "c", "mode": "natural", "level": "gentle"}, {"id": "d", "mode": "natural", "level": "rich"}]
+    preset = {"id": "x", "mode": "natural", "photoreal_level": "gentle", "size": "4k", "output_format": "png",
+              "dpi": 300, "grain": "off"}
+    status = {**_NATURAL_STATUS, "sizes": [{"id": "4k"}], "formats": [{"id": "png"}]}
+    results = run_app_js(
+        "["
+        f"m.choiceFor({{}}, {js(batch)}, {js(selectable)}),"
+        f"m.choiceFor({{choice: {{mode: 'natural', level: 'gentle'}}}}, {js(batch)}, {js(selectable)}),"
+        f"m.choiceFor({{suggestion: {{mode: 'natural', photoreal_level: 'balanced'}}}},"
+        f" {{mode: 'photoreal', level: 'balanced', explicit: false, levelExplicit: false}}, {js(selectable)}),"
+        f"m.imageOptionsFor({js(options_batch)}, {{mode: 'natural', level: 'rich'}}),"
+        f"m.groupBySettings({js(choices)}),"
+        f"m.presetChoices({js(preset)}, {js(status)}).level"
+        "]"
+    )
+    assert results[0] == {"mode": "natural", "level": "rich", "source": "chosen"}
+    assert results[1] == {"mode": "natural", "level": "gentle", "source": "chosen"}
+    assert results[2] == {"mode": "natural", "level": "balanced", "source": "suggested"}
+    # Natural sends Creativity and "Stay close to the original" like Photo-real: detail strength is the resemblance.
+    assert results[3] == {
+        "mode": "natural", "photoreal_level": "rich", "size": "1x", "strength": 0.8, "creativity": 0.5,
+        "resemblance": 0.8, "grain": "off", "output_format": "jpeg", "dpi": 300,
+    }
+    assert results[4] == [
+        {"mode": "natural", "level": "rich", "ids": ["a", "d"]},
+        {"mode": "photoreal", "level": "rich", "ids": ["b"]},
+        {"mode": "natural", "level": "gentle", "ids": ["c"]},
+    ]
+    assert results[5] == "gentle"
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_natural_is_previewed_only_where_it_is_ready():
+    results = run_app_js(
+        "[m.previewRoutes(true, [], null, true), m.previewRoutes(false, [], null, true), m.previewRoutes(true, [], null),"
+        " m.previewRoutes(true, ['natural', 'illustration'], ['photoreal', 'natural', 'illustration'], false)]"
+    )
+    assert results[0] == ["photoreal:balanced", "photoreal:rich", "photoreal:gentle", "natural:balanced", "faithful", "fast"]
+    assert results[1] == ["natural:balanced", "faithful", "fast"]
+    assert results[2] == ["photoreal:balanced", "photoreal:rich", "photoreal:gentle", "faithful", "fast"]
+    assert results[3] == ["photoreal:balanced", "photoreal:rich", "photoreal:gentle", "faithful", "fast", "illustration"]
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_same_size_keeps_the_size_and_has_a_hint():
+    results = run_app_js("[m.targetSize(1024, 768, '1x'), m.ENHANCE_SIZE, m.SIZE_HINTS['1x'], m.targetSize(1024, 768, '2x')]")
+    assert results[0] == [1024, 768] and results[1] == "1x" and results[3] == [2048, 1536]
+    assert "cleans up" in results[2] and "Natural" in results[2]
+
+
+def test_same_size_is_never_called_already_big_enough():
+    # "Same size, cleaned up" always runs the AI (pipeline_image), so the tray, the drawer and the size hint
+    # say so instead of "already this big".
+    app = read("app.js")
+    assert "const ENHANCE_SIZE = '1x';" in app
+    assert "ENHANCE_SIZE ? 'same size, cleaned up' : 'already this big'" in _function(app, "itemFacts")
+    assert "state.photo.size === ENHANCE_SIZE ? 'Same size, cleaned up'" in _function(app, "drawerContent")
+    assert "if (size === ENHANCE_SIZE) text += ` Your picture stays" in _function(app, "renderSizeHint")
+    assert "'1x':" in app[app.index("const SIZE_HINTS"):app.index("const COPY")]
+
+
+def test_natural_card_panel_and_first_run_download():
+    app = read("app.js")
+    html = read("index.html")
+    # Natural's card gets its own warning and first-run note; the detail panel follows whichever is in use.
+    extras = _function(app, "generativeExtras")
+    assert "COPY.naturalWarning" in extras and "firstRunCopy(mode)" in extras and "'data-model': mode" in extras
+    assert "naturalFirstRun: 'The first time, it needs a one-time {gb} GB download.'" in app
+    assert "Check faces, logos and text, or keep Creativity at 0%." in app
+    panel = _function(app, "renderGenerativePanel")
+    assert "el.prPanel.dataset.theme = mode;" in panel and "How much new detail" in panel
+    assert "COPY.naturalCreativity" in panel and "50% is the model's own balance" in app
+    cards = _function(app, "renderPhotoModes")
+    assert "generativePanelMode()" in cards and "insertBefore(card, el.prPanel)" in cards
+    # The one download window is worded for the model it's about, and asks the right endpoint.
+    for node_id in ("pr-art", "pr-title", "pr-ask-lede", "pr-progress-lede", "level-label", "creativity-help", "stay-close-help"):
+        assert f'id="{node_id}"' in html, node_id
+    words = _function(app, "describeDownloadDialog")
+    assert "Get ${name} ready" in words and "needs a one-time ${downloadGb(mode)} GB download" in words
+    assert "mode === 'natural' ? API.naturalDownload : API.photorealDownload" in _function(app, "startModelDownload")
+    assert "jobModel(job) === mode" in _function(app, "activeDownloadJob")
+    assert "openDownloadDialog(missing[0])" in _function(app, "startPhotos")
+    assert "startPhotos(); // checks the other model too" in _function(app, "modelDownloaded")
+    # Preview styles leaves Natural out until it's downloaded, and says so.
+    styles = read("js/styles.js")
+    assert "Natural hasn't been downloaded yet, so the preview leaves it out." in styles
+    assert "previewRoutes(photorealUsable(), item.extraModes, selectableModeIds(), modelUsable('natural'))" in app
+
+
+def test_about_page_credits_natural_and_upcello():
+    html = read("index.html")
+    about = html[html.index('data-view="about"'):html.index("</main>")]
+    for words in ("Kandinsky ImageSR 2.0", "Kandinsky Lab", "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0",
+                  "FLUX.1-schnell autoencoder", "Black Forest Labs", "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+                  "Upcello", "https://github.com/PowerBeef/Upcello", "Diffusers"):
+        assert words in about, words

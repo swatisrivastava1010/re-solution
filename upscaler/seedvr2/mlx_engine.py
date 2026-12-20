@@ -19,6 +19,7 @@ from PIL import Image
 from upscaler.hardware import detect_hardware
 from upscaler.seedvr2.base import (
     SEED,
+    _exclude_from_backups,
     SeedVR2Unavailable,
     download_seedvr2_weights,
     fit_tile,
@@ -163,6 +164,7 @@ class MLXSeedVR2Engine:
             progress(0.0, "Starting Photo-real…")
             try:
                 self._model = self._load_model()
+                _exclude_from_backups()  # a copy downloaded before Re:Solution kept the weights out
             except ImportError as exc:
                 raise SeedVR2Unavailable("Photo-real isn't installed in this copy of the app.") from exc
             except Exception as exc:

@@ -22,7 +22,10 @@ if TYPE_CHECKING:
 
 LONG_EDGE_PRESETS = {"4k": 3840, "6k": 6144, "8k": 8192, "16k": 16384}
 TV_PRESETS = {"8k_tv": (7680, 4320), "16k_tv": (15360, 8640)}  # landscape box; portrait pictures turn it
-SCALE_PRESETS = {"2x": 2, "3x": 3, "4x": 4}
+SCALE_PRESETS = {"1x": 1, "2x": 2, "3x": 3, "4x": 4}
+# "Same size": the picture is cleaned up (noise, compression blocks, softness) without being enlarged,
+# Upcello's x1 Enhance. Natural has a model step made for it; the other modes enlarge and come back down.
+ENHANCE_PRESET = "1x"
 
 PRESETS: dict[str, str] = {
     "4k": "4K (3840 px)",
@@ -31,6 +34,7 @@ PRESETS: dict[str, str] = {
     "8k_tv": "8K TV (7680 × 4320)",
     "16k": "16K (16384 px)",
     "16k_tv": "16K TV (15360 × 8640)",
+    "1x": "Same size, cleaned up",
     "2x": "2× bigger",
     "3x": "3× bigger",
     "4x": "4× bigger",
@@ -46,6 +50,11 @@ SIXTEEN_K_PRESETS = ("16k", "16k_tv")
 # SeedVR2 4x at every level, so nothing is left to a blurry stretch.
 PHOTOREAL_LEVELS = ("balanced", "rich", "gentle")
 DEFAULT_PHOTOREAL_LEVEL = "balanced"
+# Natural (Kandinsky ImageSR 2.0) has the same three levels and routes, with its own 2x and 4x in place
+# of SeedVR2's: Balanced is Natural 2x, then the Fast model; Rich is Natural 4x; Gentle is Natural 2x,
+# then a plain resize. Together they are the "generative" modes: both invent detail, both have a
+# Creativity and a "Stay close to the original" setting.
+GENERATIVE_MODES = ("photoreal", "natural")
 
 DEFAULT_DPI = 300
 DPI_CHOICES = (72, 150, 300, 600)
@@ -73,6 +82,13 @@ _SMALL_REACH = LONG_EDGE_PRESETS["8k"]
 # Seconds per input megapixel for one 4x pass on an Apple M4 with 16 GB (docs/RESEARCH.md §2, §4a).
 # Photo-real: about 22 min for a 2048x1539 picture and 10 min for 941x1672, including tile overlap.
 SECONDS_PER_INPUT_MP = {"photoreal": 400.0, "faithful": 45.0, "faithful_sharp": 45.0, "fast": 0.5, "illustration": 3.5}
+# Natural works on fixed 1,024 px output tiles, so its time follows the tile count, not megapixels:
+# seconds per tile on an M4 (16 GB, so the 8-bit transformer). Measured on an M4 Pro: 8.8 s a tile in
+# BF16 and 9.6 s in 8 bits; the M4 Pro ran Photo-real 2.37 times as fast as the M4's measured speed,
+# and Natural is scaled the same way (docs/RESEARCH.md, "Natural").
+NATURAL_SECONDS_PER_TILE = 23.0
+NATURAL_TILE = 1024  # upscaler.kandinsky.base.TILE and OVERLAP; sizing stays free of numpy
+NATURAL_OVERLAP = 0.25
 CLOUD_SECONDS_PER_INPUT_MP = 20.0  # mostly upload, queue and download, so the same on every computer
 SECOND_PASS_SECONDS_PER_MP = 0.5  # the Fast model, per megapixel of the first pass's result
 PHOTOREAL_SCALES = (2, 4)  # SeedVR2 runs 2x as well as 4x
@@ -172,6 +188,8 @@ def photoreal_route(src: tuple[int, int], dst: tuple[int, int], level: str = DEF
     if level not in PHOTOREAL_LEVELS:
         raise UserError(f"Unknown Photo-real detail level {level!r}; use one of {', '.join(PHOTOREAL_LEVELS)}.")
     factor = Fraction(max(dst), max(src))
+    if factor <= 1:  # "Same size": 2x on the picture (capped like any other), then back down
+        return _capped_route(src, dst, 2, False, None)
     plan = plan_passes(src, dst, model_scale=max(PHOTOREAL_SCALES))
     limit = max(max(dst), SEEDVR2_MAX_LONG_EDGE)
     if level == "rich":
@@ -189,12 +207,42 @@ def photoreal_route(src: tuple[int, int], dst: tuple[int, int], level: str = DEF
         fast_pass = factor > scale if level == "balanced" else plan.passes == 2
         # Two steps are what these levels are, so only a small picture gets a word of warning.
         warning = SMALL_IMAGE_WARNING if fast_pass and plan.warning == SMALL_IMAGE_WARNING else None
+    return _capped_route(src, dst, scale, fast_pass, warning)
+
+
+def _capped_route(
+    src: tuple[int, int], dst: tuple[int, int], scale: int, fast_pass: bool, warning: str | None
+) -> PhotorealRoute:
+    """The route, with the picture shrunk first if `scale` would take it past the cap (see above)."""
+    limit = max(max(dst), SEEDVR2_MAX_LONG_EDGE)
     seedvr2_input = src
     made = max(src) * scale
     if made > limit:
         shrink = Fraction(limit, made)
         seedvr2_input = (max(1, _round_half_up(src[0] * shrink)), max(1, _round_half_up(src[1] * shrink)))
     return PhotorealRoute(seedvr2_input, scale, fast_pass, warning)
+
+
+def natural_route(src: tuple[int, int], dst: tuple[int, int], level: str = DEFAULT_PHOTOREAL_LEVEL) -> PhotorealRoute:
+    """Natural's route: Photo-real's at the same level, except that "Same size" uses the model's own
+    1x step on the whole picture (no cap needed: the result is the picture's own size)."""
+    if Fraction(max(dst), max(src)) <= 1:
+        return PhotorealRoute(src, 1, False, None)
+    return photoreal_route(src, dst, level)
+
+
+def natural_tiles(w: int, h: int, scale: int) -> int:
+    """How many 1,024 px tiles Natural runs for a w x h picture at `scale` (base.tile_grid's count)."""
+    lq = NATURAL_TILE // scale
+    stride = max(1, int(lq * (1 - NATURAL_OVERLAP)))
+
+    def count(length: int) -> int:
+        if length <= lq:
+            return 1
+        starts = len(range(0, length - lq, stride))
+        return starts + (1 if (starts - 1) * stride + lq < length else 0)
+
+    return count(w) * count(h)
 
 
 def print_size(w: int, h: int, dpi: int) -> dict:
@@ -235,11 +283,12 @@ def describe_size(num_bytes: int) -> str:
 
 
 def mode_for_hardware(mode: str, hw: Hardware) -> tuple[str, str | None]:
-    """The mode that will run on `hw` (Photo-real falls back to Faithful), and the reason if it changed."""
-    from upscaler.hardware import photoreal_support  # here, so importing sizing doesn't load torch
+    """The mode that will run on `hw` (Photo-real and Natural fall back to Faithful), and the reason
+    if it changed."""
+    from upscaler.hardware import natural_support, photoreal_support  # here, so importing sizing doesn't load torch
 
-    if mode == "photoreal":
-        ok, reason = photoreal_support(hw)
+    if mode in GENERATIVE_MODES:
+        ok, reason = (photoreal_support if mode == "photoreal" else natural_support)(hw)
         if not ok:
             return _FALLBACK_MODE, reason
     elif mode not in SECONDS_PER_INPUT_MP and not mode.startswith(_CLOUD_PREFIX):
@@ -248,22 +297,32 @@ def mode_for_hardware(mode: str, hw: Hardware) -> tuple[str, str | None]:
 
 
 def pass_seconds(
-    src: tuple[int, int], dst: tuple[int, int], mode: str, hw: Hardware, *, level: str = DEFAULT_PHOTOREAL_LEVEL
+    src: tuple[int, int],
+    dst: tuple[int, int],
+    mode: str,
+    hw: Hardware,
+    *,
+    level: str = DEFAULT_PHOTOREAL_LEVEL,
+    enhance: bool = False,
 ) -> tuple[float, float]:
     """Estimated seconds for the first pass (in `mode`, as it runs on `hw`) and the second (Fast) pass.
 
-    `level` is the Photo-real detail level; other modes ignore it.
+    `level` is the detail level of Photo-real and Natural; other modes ignore it. `enhance`: "Same
+    size", where the engine runs even though the picture doesn't get bigger.
     """
     plan = plan_passes(src, dst)
-    if plan.passes == 0:
+    if plan.passes == 0 and not enhance:
         return 0.0, 0.0
     hardware = _HARDWARE_SPEED.get(hw.device, _HARDWARE_SPEED["cpu"])
-    if mode == "photoreal":
-        route = photoreal_route(src, dst, level)
+    if mode in GENERATIVE_MODES:
+        route = (photoreal_route if mode == "photoreal" else natural_route)(src, dst, level)
         input_mp = route.seedvr2_input[0] * route.seedvr2_input[1] / 1e6
-        first = SECONDS_PER_INPUT_MP[mode] * input_mp * hardware
-        if route.seedvr2_scale == 2:
-            first *= _PHOTOREAL_2X_WORK
+        if mode == "natural":
+            first = NATURAL_SECONDS_PER_TILE * natural_tiles(*route.seedvr2_input, route.seedvr2_scale) * hardware
+        else:
+            first = SECONDS_PER_INPUT_MP[mode] * input_mp * hardware
+            if route.seedvr2_scale == 2:
+                first *= _PHOTOREAL_2X_WORK
         second = 0.0
         if route.fast_pass:
             second = SECOND_PASS_SECONDS_PER_MP * input_mp * route.seedvr2_scale**2 * hardware
@@ -279,12 +338,22 @@ def pass_seconds(
     return first, second
 
 
-def ai_passes(src: tuple[int, int], dst: tuple[int, int], mode: str, *, level: str = DEFAULT_PHOTOREAL_LEVEL) -> int:
+def ai_passes(
+    src: tuple[int, int],
+    dst: tuple[int, int],
+    mode: str,
+    *,
+    level: str = DEFAULT_PHOTOREAL_LEVEL,
+    enhance: bool = False,
+) -> int:
     """How many AI passes `mode` makes on the way to `dst`: 0 (already big enough), 1 or 2."""
     plan = plan_passes(src, dst)
-    if plan.passes == 0 or mode != "photoreal":
+    if plan.passes == 0:
+        return 1 if enhance else 0
+    if mode not in GENERATIVE_MODES:
         return plan.passes
-    return 2 if photoreal_route(src, dst, level).fast_pass else 1
+    route = (photoreal_route if mode == "photoreal" else natural_route)(src, dst, level)
+    return 2 if route.fast_pass else 1
 
 
 def estimate(
@@ -303,8 +372,9 @@ def estimate(
     """What upscaling a w×h picture will give and cost, for the readout before a job starts.
 
     `out_dir` is where the result will be saved (default: the disk with the home folder).
-    `level` is the Photo-real detail level; other modes ignore it. `vector`: an SVG, drawn straight
-    at exactly the size asked for, with no AI and so no fallback.
+    `level` is the detail level of Photo-real and Natural; other modes ignore it. `vector`: an SVG,
+    drawn straight at exactly the size asked for, with no AI and so no fallback. "Same size" (the 1x
+    preset) runs the engine on the picture as it is.
     Seconds come from speeds measured on an M4, scaled for `hw`, plus finishing and saving.
     """
     if level not in PHOTOREAL_LEVELS:
@@ -314,7 +384,8 @@ def estimate(
     used, fallback_reason = mode_for_hardware(mode, hw)
     if vector:
         fallback_reason = None
-    first, second = (0.0, 0.0) if vector else pass_seconds((w, h), out, used, hw, level=level)
+    enhance = size == ENHANCE_PRESET and not vector
+    first, second = (0.0, 0.0) if vector else pass_seconds((w, h), out, used, hw, level=level, enhance=enhance)
     seconds = round(first + second + _FINISH_SECONDS_PER_OUTPUT_MP[fmt] * out[0] * out[1] / 1e6, 1)
 
     warnings: list[str] = []
@@ -346,7 +417,7 @@ def estimate(
         "seconds": seconds,
         "file_mb": round(file_bytes / 1e6, 1),
         "print": print_size(*out, dpi),
-        "passes": 0 if vector else ai_passes((w, h), out, used, level=level),
+        "passes": 0 if vector else ai_passes((w, h), out, used, level=level, enhance=enhance),
         "warnings": warnings,
         # What results can take up before the disk is down to the space the app always leaves free, for
         # a warning about a whole batch (None when the disk can't be read).

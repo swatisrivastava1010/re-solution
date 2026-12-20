@@ -65,7 +65,7 @@
 
     function routeFor(choice) {
       if (!choice || !choice.mode) return null;
-      return choice.mode === 'photoreal' ? `photoreal:${choice.level || 'balanced'}` : choice.mode;
+      return choice.mode === 'photoreal' || choice.mode === 'natural' ? `${choice.mode}:${choice.level || 'balanced'}` : choice.mode;
     }
 
     function heading(text) {
@@ -153,6 +153,10 @@
       if (!deps.photorealUsable()) {
         parts.push(h('div', { class: 'alert alert-warn' }, icon('info'),
           h('p', null, "Photo-real isn't ready on this computer, so the preview leaves it out.")));
+      }
+      if (deps.naturalNotReady && deps.naturalNotReady()) {
+        parts.push(h('div', { class: 'alert alert-warn' }, icon('info'),
+          h('p', null, "Natural hasn't been downloaded yet, so the preview leaves it out.")));
       }
       if (errorText) parts.push(h('div', { class: 'alert alert-danger', role: 'alert' }, icon('alert'), h('p', null, errorText)));
       parts.push(picker, help);

@@ -108,7 +108,7 @@ def test_target_size_unknown_preset():
 
 
 def test_presets_cover_every_size_in_ui_order():
-    assert list(PRESETS) == ["4k", "6k", "8k", "8k_tv", "16k", "16k_tv", "2x", "3x", "4x"]
+    assert list(PRESETS) == ["4k", "6k", "8k", "8k_tv", "16k", "16k_tv", "1x", "2x", "3x", "4x"]
     assert PRESETS["16k"] == "16K (16384 px)"
     assert all(isinstance(label, str) and label for label in PRESETS.values())
 

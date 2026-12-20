@@ -393,6 +393,7 @@ The user supplied a reference palette (Mother Earth #513229, Lucky Dice #F4F1E2,
 | Mode Illustration (Rose Clay) | #A3455E / #F5E0E5 | #EBA3B6 / #41232B | |
 | Mode Cloud (Lake) | #2F5F86 / #D8EBF9 | #A3C9EC / #1D3245 | |
 | Mode Video (Dusk) | #4A5687 / #E2E5F2 | #B0B9E4 / #272C46 | |
+| Mode Natural (Olive leaf) | #5A6A12 / #EDF0D5 | #CDD98A / #2D3316 | Added in v1.2; hue about 70°, kept apart from the success green (about 95°) |
 | Status queued (Stone) | #6E6A55 / #ECEADD | #C3BEA6 / #34302A | |
 
 - **Headline font: Noto Serif** (Google Fonts, SIL Open Font License 1.1), chosen by the user. It replaces the first proposal, Fraunces. Variable weight; use 500–600 for headlines.
@@ -416,3 +417,47 @@ The user supplied a reference palette (Mother Earth #513229, Lucky Dice #F4F1E2,
 - **Comparison copies:** browser-safe H.264 copies of the original and the result are made on demand (hardware encoder where available), cached, and shown with progress.
 - **Originals:** the job's original input is kept until its results expire, for both the image before-side and the video compare: 7 days for the host's jobs and 24 hours for guests', in the job's folder in the data folder, with the tile pyramid and the comparison copies. A very large video original is swapped for its smaller comparison copy when the job finishes.
 - *Added during the build:* a finished video plays in its own card (a still from it first, then the browser-safe copy when played).
+
+## v1.2 additions: Natural mode and Upcello's ideas (user request, 2026-12-19)
+
+The user asked to "include the enhancements" from [Upcello](https://github.com/PowerBeef/Upcello) and from [Kandinsky ImageSR 2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0), and to "check thoroughly" for the best result. Upcello is a native Swift and Metal 4 app built around that same model. Its engine needs an M5 or newer chip and macOS 27, so it can't run on the maintainer's M4 Pro, nor on the family's M1 to M4 Macs or on Windows. Re:Solution therefore takes the model itself and the ideas around it, written for its own Python stack. No Upcello code is used.
+
+### Natural, a new quality mode (my call: a sibling of Photo-real, not a replacement)
+- **Model:** Kandinsky ImageSR 2.0, a 4.6-billion-parameter one-step diffusion transformer, with the FLUX.1-schnell autoencoder. MIT and Apache-2.0, so commercial use is allowed. It is pinned to revision `7b97cf4` (the one Upcello pins) and checked against SHA-256 hashes. It is an 8.1 GB one-time download into the shared Hugging Face cache, kept out of Time Machine.
+- **Engines:**
+  - **Apple Silicon:** Re:Solution's own MLX code (`upscaler/kandinsky/mlx_engine.py`). The transformer is written layer for layer after the upstream PyTorch model, using the same weight names. mflux's FLUX.1 autoencoder runs in strips (`mlx_vae.py`).
+  - **NVIDIA:** Diffusers' Kandinsky 5 layers and AutoencoderKL, under BF16 autocast as upstream does it (`torch_engine.py`).
+  - **Speed and memory:** measured on the M4 Pro, see RESEARCH §10.
+- **Where it runs:** Macs with 16 GB or more, which use 8-bit weights below 24 GB, and NVIDIA cards with 16 GB or more. Elsewhere it falls back to Faithful with a note, like Photo-real.
+- **Levels:** the same three as Photo-real, by the same route rules (`sizing.natural_route`):
+  - **Balanced:** Natural 2×, then the Fast model.
+  - **Rich:** Natural 4×.
+  - **Gentle:** Natural 2×, then a plain resize.
+- **Creativity:** the shared slider maps to the model's nine calibrated levels (`round(c × 8)`). It starts at 0%, the strictest, in line with the anti-goal of changing shapes and text without being asked. 50% is upstream's own setting.
+- **Stay close to the original** is Natural's detail strength, as it is Photo-real's.
+- **Never both at once:** Photo-real's and Natural's models are never in memory together (`pipeline_image.release_generative`), and on a Mac under 24 GB both are freed as soon as other work starts.
+- **Photo-real stays the default** and keeps the "Recommended" badge: the family chose it after testing. Natural appears in Preview styles (Natural · Balanced), so anyone can compare the two on their own picture. Changing the default is the family's decision to make.
+- **Colour and icon:** olive leaf, with a leaf icon (palette table above).
+
+### Upcello's ideas, adopted
+- **Same size, cleaned up** (`1x`, Upcello's ×1 Enhance): every mode runs even though the size doesn't change.
+  - **Natural:** uses its own 1× model step.
+  - **Local models:** enlarge 4× and come straight back down (`upscale_tiled_to`).
+  - **Photo-real:** 2× and back.
+  - **Cloud:** asked for 2×, and priced that way.
+- **Boundary-aware Hann blending:** Natural's 1,024 px tiles overlap by a quarter, blended with upstream's windows. Photo-real's tile overlaps now use raised-cosine ramps in place of straight ones, so there's no corner where a cross-fade starts.
+- **Strip-tiled autoencoder** with whole-picture GroupNorm statistics (Chan's parallel algorithm): a tile's working memory drops from about 9.6 GB to 1.9 GB, which brings 16 GB Macs within reach, at the same accuracy (RESEARCH §10).
+- **Model downloads kept out of Time Machine:** `tmutil addexclusion` on Natural's and Photo-real's cache folders. Sticky, and it needs no password.
+- **`--json` for the command line:** one line per picture. Also a new `--creativity` option, which the command line lacked.
+- **A quality harness** (`research/natural_quality.py`): PSNR, SSIM and CIEDE2000 against originals, for any engine or route.
+
+### Left for later
+- Upcello's other features don't fit this stack yet:
+  - an MCP server
+  - watch folders
+  - 16-bit PNG and TIFF output (the pipeline is 8-bit from end to end)
+  - ISO 21496-1 HDR gain maps
+  - per-tile checkpoints for resuming a picture
+- Kandinsky ImageSR 2.0 Flash (2B) needs neighbourhood attention, which has no fast Apple Silicon kernel. TAEF1 would be a lossy preview autoencoder.
+- The PyTorch engine hasn't been run on a real NVIDIA card, only on the Mac's own GPU (MPS), where it matches the MLX engine's quality.
+

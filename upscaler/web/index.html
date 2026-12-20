@@ -181,7 +181,8 @@
           <div class="step-body" id="photo-step-mode-body">
             <div class="modes" id="photo-modes" role="group" aria-labelledby="photo-step-mode-title"></div>
 
-            <!-- Moved by app.js to sit right under the Photo-real card, so #photo-modes is a group, not a radiogroup. -->
+            <!-- Moved by app.js to sit right under the Photo-real or Natural card (whichever is in use), so #photo-modes
+                 is a group, not a radiogroup. app.js words its labels for that quality. -->
             <div class="pr-panel" id="photoreal-panel" data-theme="photoreal" hidden>
               <div class="pr-levels">
                 <p class="field-label" id="level-label">How much new detail Photo-real adds</p>
@@ -478,6 +479,18 @@
               <td><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a></td>
             </tr>
             <tr>
+              <td><a href="https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0" target="_blank" rel="noopener noreferrer">Kandinsky ImageSR 2.0</a></td>
+              <td>Natural, and "Same size, cleaned up" in Natural</td>
+              <td>Kandinsky Lab</td>
+              <td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td>
+            </tr>
+            <tr>
+              <td><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">FLUX.1-schnell autoencoder</a></td>
+              <td>Natural: turns each part of the picture into the form the model works on, and back</td>
+              <td>Black Forest Labs</td>
+              <td><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a></td>
+            </tr>
+            <tr>
               <td><a href="https://github.com/Phhofm/models" target="_blank" rel="noopener noreferrer">4xBHI_dat2_real</a></td>
               <td>Faithful photos, Best video</td>
               <td>Philip Hofmann (Phhofm)</td>
@@ -516,14 +529,16 @@
           </tbody>
         </table>
       </div>
+      <p class="muted">Natural's seam-free tiles, its "Same size, cleaned up" step and its Creativity dial follow <a href="https://github.com/PowerBeef/Upcello" target="_blank" rel="noopener noreferrer">Upcello</a> by Patrice D&eacute;ry (<a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a>), which runs the same model on newer Macs.</p>
 
       <h2>The software it is built with</h2>
       <div class="table-wrap">
         <table class="credits">
           <thead><tr><th scope="col">Software</th><th scope="col">Used for</th><th scope="col">Made by</th><th scope="col">Licence</th></tr></thead>
           <tbody>
-            <tr><td><a href="https://github.com/filipstrand/mflux" target="_blank" rel="noopener noreferrer">mflux</a></td><td>Runs Photo-real on Apple Silicon Macs</td><td>Filip Strand</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td></tr>
-            <tr><td><a href="https://github.com/ml-explore/mlx" target="_blank" rel="noopener noreferrer">MLX</a></td><td>Apple GPU maths for Photo-real</td><td>Apple</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td></tr>
+            <tr><td><a href="https://github.com/filipstrand/mflux" target="_blank" rel="noopener noreferrer">mflux</a></td><td>Runs Photo-real on Apple Silicon Macs, and Natural's autoencoder there</td><td>Filip Strand</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td></tr>
+            <tr><td><a href="https://github.com/ml-explore/mlx" target="_blank" rel="noopener noreferrer">MLX</a></td><td>Apple GPU maths for Photo-real and Natural</td><td>Apple</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td></tr>
+            <tr><td><a href="https://github.com/huggingface/diffusers" target="_blank" rel="noopener noreferrer">Diffusers</a></td><td>Runs Natural on NVIDIA PCs</td><td>Hugging Face</td><td><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a></td></tr>
             <tr><td><a href="https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler" target="_blank" rel="noopener noreferrer">SeedVR2 Video Upscaler</a></td><td>Runs Photo-real on NVIDIA PCs</td><td>numz</td><td><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a></td></tr>
             <tr><td><a href="https://pytorch.org" target="_blank" rel="noopener noreferrer">PyTorch</a></td><td>Runs the other models on the graphics chip</td><td>PyTorch Foundation</td><td><a href="https://opensource.org/license/bsd-3-clause" target="_blank" rel="noopener noreferrer">BSD-3-Clause</a></td></tr>
             <tr><td><a href="https://github.com/chaiNNer-org/spandrel" target="_blank" rel="noopener noreferrer">spandrel</a></td><td>Loads the models</td><td>chaiNNer team</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td></tr>
@@ -540,7 +555,7 @@
             <tr><td><a href="https://github.com/encode/uvicorn" target="_blank" rel="noopener noreferrer">Uvicorn</a></td><td>This page's server</td><td>Encode</td><td><a href="https://opensource.org/license/bsd-3-clause" target="_blank" rel="noopener noreferrer">BSD-3-Clause</a></td></tr>
             <tr><td><a href="https://github.com/Kludex/python-multipart" target="_blank" rel="noopener noreferrer">python-multipart</a></td><td>Receives uploaded files</td><td>Andrew Dunham and Marcelo Trylesinski</td><td><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a></td></tr>
             <tr><td><a href="https://github.com/encode/httpx" target="_blank" rel="noopener noreferrer">HTTPX</a></td><td>Model downloads and cloud services</td><td>Encode</td><td><a href="https://opensource.org/license/bsd-3-clause" target="_blank" rel="noopener noreferrer">BSD-3-Clause</a></td></tr>
-            <tr><td><a href="https://github.com/huggingface/huggingface_hub" target="_blank" rel="noopener noreferrer">huggingface_hub</a></td><td>Downloads Photo-real</td><td>Hugging Face</td><td><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a></td></tr>
+            <tr><td><a href="https://github.com/huggingface/huggingface_hub" target="_blank" rel="noopener noreferrer">huggingface_hub</a></td><td>Downloads Photo-real and Natural</td><td>Hugging Face</td><td><a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a></td></tr>
             <tr><td><a href="https://github.com/jaraco/keyring" target="_blank" rel="noopener noreferrer">keyring</a></td><td>Keeps cloud keys in the system keychain</td><td>Jason R. Coombs</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td></tr>
             <tr><td><a href="https://github.com/tox-dev/platformdirs" target="_blank" rel="noopener noreferrer">platformdirs</a></td><td>Finds the right folders on each computer</td><td>platformdirs team</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT</a></td></tr>
             <tr><td><a href="https://github.com/astral-sh/uv" target="_blank" rel="noopener noreferrer">uv</a></td><td>Installs everything on first start</td><td>Astral</td><td><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT or Apache-2.0</a></td></tr>
@@ -675,14 +690,14 @@
     </div>
   </dialog>
 
-  <!-- First-run Photo-real download -->
+  <!-- First-run Photo-real (or Natural) download: app.js words it for the model it's about -->
   <dialog class="dialog" id="photoreal-dialog" aria-labelledby="pr-title">
     <button type="button" class="dialog-close" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-    <div class="dialog-art" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></div>
+    <div class="dialog-art" id="pr-art" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"/></svg></div>
     <h2 id="pr-title">Get Photo-real ready</h2>
 
     <div class="pr-part" data-part="ask">
-      <p class="dialog-lede">Photo-real needs a one-time 7 GB download (about 10 minutes on fast Wi-Fi).</p>
+      <p class="dialog-lede" id="pr-ask-lede">Photo-real needs a one-time 7 GB download (about 10 minutes on fast Wi-Fi).</p>
       <p class="muted">It's saved on this computer, so you only do this once. Your photos start by themselves when it's done.</p>
       <div class="dialog-actions">
         <button type="button" class="btn btn-primary" id="pr-download" autofocus><span class="spinner" aria-hidden="true"></span><span class="btn-label">Download now</span></button>
@@ -691,7 +706,7 @@
     </div>
 
     <div class="pr-part" data-part="progress" hidden>
-      <p class="dialog-lede">Downloading Photo-real&hellip;</p>
+      <p class="dialog-lede" id="pr-progress-lede">Downloading Photo-real&hellip;</p>
       <div class="progress progress-lg" id="pr-progress" role="progressbar" aria-label="Photo-real download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
       <div class="progress-row">
         <p id="pr-message"></p>

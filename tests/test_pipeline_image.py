@@ -77,6 +77,33 @@ class FakeSeedVR2:
         return nearest(rgb, scale)
 
 
+class FakeNatural:
+    """A stand-in for Natural's engine: records (shape, scale, creativity level) and enlarges with nearest."""
+
+    name = "fake"
+
+    def __init__(self, error: Exception | None = None):
+        self.error = error
+        self.calls: list[tuple[tuple[int, ...], int, int]] = []
+        self.released = 0
+
+    def weights_present(self) -> bool:
+        return True
+
+    def download_weights(self, progress, cancel) -> None:
+        pass
+
+    def upscale(self, rgb, scale, *, progress, cancel, creativity=4):
+        self.calls.append((rgb.shape, scale, creativity))
+        if self.error:
+            raise self.error
+        progress(1.0, "Natural")
+        return nearest(rgb, scale) if scale > 1 else rgb.copy()
+
+    def release(self) -> None:
+        self.released += 1
+
+
 class FakeProvider:
     id = "fal"
     name = "fal.ai"
@@ -113,6 +140,7 @@ def engines(monkeypatch):
     state = SimpleNamespace(
         hardware=MAC_16GB,
         seedvr2=FakeSeedVR2(),
+        natural=FakeNatural(),
         tiled=[],
         tiled_to=[],
         loaded=[],
@@ -150,6 +178,7 @@ def engines(monkeypatch):
 
     monkeypatch.setattr(pipeline_image, "detect_hardware", lambda: state.hardware)
     monkeypatch.setattr(pipeline_image, "get_seedvr2_engine", lambda hw: state.seedvr2)
+    monkeypatch.setattr(pipeline_image, "get_natural_engine", lambda hw: state.natural)
     monkeypatch.setattr(pipeline_image, "ensure_model", fake_ensure_model)
     monkeypatch.setattr(pipeline_image, "load_model", fake_load_model)
     monkeypatch.setattr(pipeline_image, "upscale_tiled", fake_upscale_tiled)
@@ -558,6 +587,9 @@ def test_upscale_routes():
         "photoreal:balanced",
         "photoreal:rich",
         "photoreal:gentle",
+        "natural:balanced",
+        "natural:rich",
+        "natural:gentle",
         "faithful",
         "faithful_sharp",
         "fast",
@@ -569,8 +601,10 @@ def test_parse_route():
     assert parse_route("photoreal:rich") == ("photoreal", "rich")
     assert parse_route("photoreal") == ("photoreal", "balanced")
     assert parse_route("faithful") == ("faithful", "balanced")
+    assert parse_route("natural") == ("natural", "balanced")
+    assert parse_route("natural:gentle") == ("natural", "gentle")
     for route in UPSCALE_ROUTES:
-        assert parse_route(route)[0] in ("photoreal", *pipeline_image.LOCAL_MODES)
+        assert parse_route(route)[0] in ("photoreal", "natural", *pipeline_image.LOCAL_MODES)
 
 
 @pytest.mark.parametrize(
@@ -1260,3 +1294,168 @@ def test_cancelling_while_the_tiles_are_written_stops_the_picture(engines, tmp_p
         upscale_image(write_image(tmp_path / "room.png", 64, 48), ImageOptions(mode="fast", size="2x"), tmp_path / "out",
                       progress=lambda f, m: None, cancel=cancel, viewer_dir=tmp_path / "viewer")  # fmt: skip
     assert not list((tmp_path / "out").glob("*")) if (tmp_path / "out").exists() else True
+
+
+# --- Natural (Kandinsky ImageSR 2.0) and "Same size" -----------------------------------------
+
+
+def test_natural_balanced_runs_2x_then_the_fast_model(engines, tmp_path):
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    result, seen = run(src, tmp_path / "out", mode="natural", size="4x")
+
+    assert result.mode_used == "natural"
+    assert result.output_path.name == "room-4x-natural.jpg"
+    assert (result.width, result.height) == (256, 192)
+    assert engines.natural.calls == [((48, 64, 3), 2, 0)]  # 2x, at Creativity 0 (the slider's default)
+    assert engines.loaded == ["fast"] and engines.tiled_to == [((96, 128, 3), (256, 192))]
+    assert engines.seedvr2.calls == []
+    fractions = [f for f, _ in seen]
+    assert fractions == sorted(fractions) and fractions[-1] == 1
+
+
+@pytest.mark.parametrize(("level", "scale", "fast"), [("rich", 4, False), ("gentle", 2, False)])
+def test_natural_levels(engines, tmp_path, level, scale, fast):
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    result, _ = run(src, tmp_path / "out", mode="natural", size="4x", photoreal_level=level)
+
+    assert result.mode_used == "natural" and (result.width, result.height) == (256, 192)
+    assert engines.natural.calls == [((48, 64, 3), scale, 0)]
+    assert (engines.loaded == ["fast"]) is fast
+
+
+@pytest.mark.parametrize(("creativity", "level"), [(0.0, 0), (0.5, 4), (1.0, 8), (0.3, 2)])
+def test_natural_creativity_becomes_one_of_nine_levels(engines, tmp_path, creativity, level):
+    src = write_image(tmp_path / "room.png", 64, 48)
+    run(src, tmp_path / "out", mode="natural", size="2x", creativity=creativity)
+    assert engines.natural.calls[0][2] == level
+
+
+def test_natural_falls_back_to_faithful_where_it_cant_run(engines, tmp_path):
+    engines.hardware = MAC_8GB
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    result, _ = run(src, tmp_path / "out", mode="natural", size="2x")
+
+    assert result.mode_used == "faithful"
+    assert "Natural needs 16 GB of memory; used Faithful instead." in result.notes
+    assert engines.natural.calls == []
+
+
+def test_natural_not_downloaded_falls_back_with_a_note(engines, tmp_path):
+    from upscaler.kandinsky import NaturalUnavailable
+
+    engines.natural = FakeNatural(NaturalUnavailable("Natural hasn't been downloaded yet."))
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    result, _ = run(src, tmp_path / "out", mode="natural", size="2x")
+
+    assert result.mode_used == "faithful"
+    assert "Natural hasn't been downloaded yet. Used Faithful instead." in result.notes
+
+
+def test_natural_and_photoreal_never_hold_memory_together(engines, tmp_path):
+    src = write_image(tmp_path / "room.png", 64, 48)
+    released = []
+    engines.seedvr2.release = lambda: released.append("photoreal")
+    engines.natural.release = lambda: released.append("natural")
+
+    run(src, tmp_path / "out", mode="natural", size="2x")
+    assert released == ["photoreal"]
+    run(src, tmp_path / "out", mode="photoreal", size="2x")
+    assert released == ["photoreal", "natural"]
+
+
+def test_stay_close_is_naturals_detail_strength(engines, tmp_path, monkeypatch):
+    strengths = []
+    real_finish = pipeline_image.finish
+    monkeypatch.setattr(
+        pipeline_image, "finish", lambda src, up, **kw: strengths.append(kw["strength"]) or real_finish(src, up, **kw)
+    )
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    run(src, tmp_path / "out", mode="natural", size="2x", resemblance=0.6, strength=0.9)
+
+    assert strengths == [0.6]
+
+
+def test_same_size_cleans_up_with_naturals_own_1x(engines, tmp_path):
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    result, _ = run(src, tmp_path / "out", mode="natural", size="1x")
+
+    assert result.mode_used == "natural" and (result.width, result.height) == (64, 48)
+    assert result.output_path.name == "room-1x-natural.jpg"
+    assert engines.natural.calls == [((48, 64, 3), 1, 0)]
+    assert engines.loaded == []
+
+
+def test_same_size_with_a_local_model_enlarges_and_comes_back_down(engines, tmp_path):
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    result, _ = run(src, tmp_path / "out", mode="faithful", size="1x")
+
+    assert result.mode_used == "faithful" and (result.width, result.height) == (64, 48)
+    assert engines.tiled_to == [((48, 64, 3), (64, 48))]  # the model's 4x, resized straight back to 64 x 48
+
+
+def test_same_size_with_photoreal_runs_2x_then_resizes(engines, tmp_path):
+    src = write_image(tmp_path / "room.png", 64, 48)
+
+    result, _ = run(src, tmp_path / "out", mode="photoreal", size="1x")
+
+    assert result.mode_used == "photoreal" and (result.width, result.height) == (64, 48)
+    assert engines.seedvr2.calls == [((48, 64, 3), 2)] and engines.loaded == []
+
+
+def test_a_bigger_size_than_asked_is_still_kept_as_it_is(engines, tmp_path):
+    src = write_image(tmp_path / "big.png", 64, 48)
+
+    result, _ = run(src, tmp_path / "out", mode="natural", size="2x")  # the usual path still enlarges
+    assert engines.natural.calls
+
+    huge = write_image(tmp_path / "huge.png", 4000, 3000)
+    engines.natural.calls.clear()
+    result, _ = run(huge, tmp_path / "out", mode="natural", size="4k")  # already 4K or bigger
+    assert result.mode_used == "original" and engines.natural.calls == []
+
+
+def test_same_size_asks_a_cloud_service_for_2x():
+    assert pipeline_image.cloud_scale((1000, 800), (1000, 800)) == 2.0
+
+
+@pytest.mark.parametrize(
+    ("route", "natural_calls", "tiled_to", "loaded"),
+    [
+        ("natural:balanced", [((24, 32, 3), 2, 4)], [((48, 64, 3), (128, 96))], ["fast"]),
+        ("natural:rich", [((24, 32, 3), 4, 4)], [], []),
+        ("natural:gentle", [((24, 32, 3), 2, 4)], [], []),
+    ],
+)
+def test_upscale_array_natural_routes(engines, route, natural_calls, tiled_to, loaded):
+    out = upscale_array(gradient(32, 24), route, (128, 96), progress=lambda f, m: None,
+                        cancel=threading.Event(), creativity=0.5)  # fmt: skip
+    assert out.shape == (96, 128, 3)
+    assert engines.natural.calls == natural_calls
+    assert engines.tiled_to == tiled_to and engines.loaded == loaded
+
+
+def test_upscale_array_natural_unavailable_raises(engines):
+    from upscaler.kandinsky import NaturalUnavailable
+
+    engines.hardware = MAC_8GB
+    with pytest.raises(NaturalUnavailable):
+        _array(gradient(32, 24), "natural:balanced", (128, 96))
+    assert engines.natural.calls == []
+
+
+def test_a_mac_with_room_for_both_models_keeps_both(engines, tmp_path):
+    engines.hardware = Hardware("mps", "Apple M4 Max", 64, "mac", True)
+    released = []
+    engines.seedvr2.release = lambda: released.append("photoreal")
+    engines.natural.release = lambda: released.append("natural")
+    src = write_image(tmp_path / "room.png", 64, 48)
+    run(src, tmp_path / "out", mode="natural", size="2x")
+    run(src, tmp_path / "out", mode="photoreal", size="2x")
+    assert released == []

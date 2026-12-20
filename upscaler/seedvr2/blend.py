@@ -1,8 +1,11 @@
 """Overlapping tiles for SeedVR2 and seam-free feathered blending of the upscaled tiles.
 
 SeedVR2 can't take a whole 2K image on a 16 GB Mac, so the input is cut into overlapping tiles
-of one size. Every tile then has the same shape for the model, and wide linear ramps across the
-overlaps hide the places where neighbouring tiles invented slightly different detail.
+of one size. Every tile then has the same shape for the model, and wide raised-cosine (Hann) ramps
+across the overlaps hide the places where neighbouring tiles invented slightly different detail.
+A Hann ramp starts and ends flat, so the cross-fade has no corner where it begins or ends, which a
+straight ramp has and the eye can pick out as a faint line (Upcello and Kandinsky ImageSR blend the
+same way).
 
 Boxes are ``(x0, y0, x1, y1)`` in input pixels, end-exclusive.
 """
@@ -44,11 +47,13 @@ def tile_grid(w: int, h: int, tile: int, overlap: int) -> list[Box]:
 
 
 def _ramp(length: int, ramp: int, start: bool, end: bool) -> np.ndarray:
-    """1-D weights: 1 in the middle, rising linearly from near 0 over ``ramp`` pixels at feathered ends."""
+    """1-D weights: 1 in the middle, rising from near 0 along a raised cosine over ``ramp`` pixels at
+    feathered ends."""
     weights = np.ones(length, np.float32)
     if ramp <= 0:
         return weights
-    rising = np.minimum((np.arange(length, dtype=np.float32) + 0.5) / ramp, 1.0)
+    linear = np.minimum((np.arange(length, dtype=np.float64) + 0.5) / ramp, 1.0)
+    rising = (0.5 - 0.5 * np.cos(np.pi * linear)).astype(np.float32)
     if start:
         weights *= rising
     if end:

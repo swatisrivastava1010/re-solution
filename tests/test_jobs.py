@@ -1302,6 +1302,24 @@ def test_download_runner_fetches_photoreal(store, monkeypatch):
         default_runners(store)["download"](job, lambda f, m: None, threading.Event())
 
 
+def test_download_runner_fetches_natural_when_asked(store, monkeypatch):
+    calls = []
+
+    class FakeEngine:
+        def download_weights(self, progress, cancel):
+            calls.append("natural")
+
+    monkeypatch.setattr(jobs, "_natural_engine", lambda: (FakeEngine(), ""))
+    monkeypatch.setattr(jobs, "_photoreal_engine", lambda: (None, "must not be asked"))
+    job = Job(id="dl0000000002", kind="download", owner="host", options={"model": "natural"})
+    assert default_runners(store)["download"](job, lambda f, m: None, threading.Event()) == []
+    assert calls == ["natural"]
+
+    monkeypatch.setattr(jobs, "_natural_engine", lambda: (None, "Natural needs 16 GB of memory"))
+    with pytest.raises(jobs.JobError, match="Natural needs 16 GB of memory, so there's nothing to download."):
+        default_runners(store)["download"](job, lambda f, m: None, threading.Event())
+
+
 # --- Keeping the computer awake ---------------------------------------------------
 
 

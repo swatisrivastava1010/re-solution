@@ -381,3 +381,76 @@ Run through the command line on the family's own ChatGPT images. The images are 
 - Test suites: 1,441 default tests, 9 GPU tests with the real models including SeedVR2, 7 browser end-to-end stress tests, and 4 slow memory tests. All pass.
 - Smoke run: Photo-real Balanced turned the 1024 px interior sample into a 4K image in 1 min 17 s. A 4 s 720p clip from a real photograph became 4K video in 54 s.
 - The coloured ringing the Fast video model shows on the synthetic `testsrc2` colour bars does not appear on natural footage. Tree against sky and rocks against water were clean at 100%.
+
+## 10. Natural: Kandinsky ImageSR 2.0 on Apple Silicon (M4 Pro, 24 GB, macOS 27, 2026-12-19)
+
+**Setup.** Kandinsky ImageSR 2.0 at revision `7b97cf4`. Its transformer file (7.93 GB, BF16) and FLUX.1 autoencoder (168 MB) were checked against their SHA-256 hashes. The work happened in Re:Solution's own engines, `upscaler/kandinsky/`. Upcello's Metal engine needs an M5 or newer (Apple10 GPU family), so it can't run here.
+
+**Engine agreement.** Two independent implementations were compared on the same 1,024 px tile: MLX (the transformer written in MLX, mflux's autoencoder) and PyTorch (Diffusers' own Kandinsky 5 layers, MPS, BF16 autocast).
+
+| Stage | MLX vs PyTorch |
+|---|---|
+| Transformer prediction (same input) | 1.5% relative difference, BF16 rounding over 50 blocks |
+| Autoencoder decode (same latent) | 50.8 dB PSNR |
+| Autoencoder encode | 5.6% relative difference. Both BF16 encoders are equally far from a float32 encoder. On a whole photo, a BF16 encoder's round trip is as sharp as float32's (39.7 vs 39.4 dB). |
+| Whole tile | 38.8 dB PSNR (mean 1.5 levels): the same picture with slightly different invented texture |
+
+**Quality against the originals** (`research/natural_quality.py`). Each of the five sample pictures is shrunk 4× (area average) and enlarged 4× again, with no finishing. Each cell gives PSNR in dB / SSIM / mean CIEDE2000:
+
+| Picture | PyTorch (MPS) | MLX BF16 | MLX 8-bit | Plain bicubic |
+|---|---|---|---|---|
+| food | 21.98 / 0.622 / 5.64 | 21.96 / 0.620 / 5.66 | 21.96 / 0.620 / 5.66 | 24.80 |
+| illustration | 19.85 / 0.602 / 5.55 | 19.83 / 0.600 / 5.58 | 19.84 / 0.602 / 5.57 | 20.97 |
+| interior | 27.57 / 0.783 / 2.72 | 27.60 / 0.784 / 2.71 | 27.60 / 0.783 / 2.72 | 30.32 |
+| old-photo | 24.50 / 0.628 / 3.06 | 24.50 / 0.624 / 3.08 | 24.50 / 0.624 / 3.08 | 27.68 |
+| product | 32.16 / 0.927 / 1.19 | 32.17 / 0.928 / 1.20 | 32.17 / 0.928 / 1.21 | 34.67 |
+
+- **Engines:** all three score the same to within 0.05 dB, so the MLX engine and its 8-bit weights lose nothing.
+- **Against bicubic:** generative upscalers always score below bicubic on PSNR, because they invent texture rather than averaging it away.
+- **Creativity:** at 0, Natural scores 1 to 1.3 dB higher than at 4; at 8, it scores 1.5 to 2.2 dB lower.
+- **The other modes, same test (PSNR on food / interior / product):**
+
+  | Mode | food | interior | product |
+  |---|---|---|---|
+  | Faithful | 25.55 | 30.21 | 35.33 |
+  | Photo-real Rich | 23.47 | 28.20 | 34.56 |
+  | Photo-real Balanced | 20.12 | 25.15 | 29.40 |
+
+**What it looks like.**
+- **From a 256 px input (this 4× test):**
+  - **Natural, Creativity 0 or 4:** real-looking carrot leaves, crisp round bolts, an accurate teapot knob. It adds a faint grain to a flat studio background.
+  - **Photo-real Rich:** also very good, and smoother on flat areas.
+  - **Photo-real Balanced:** fails at this size. It turned carrot tops into a smooth green shape and warped the knob: SeedVR2's 2× has too little to go on in a 256 px tile.
+- **At normal size (interior.jpg, 1,024 px, 4×):** every mode looks plausible.
+  - **Natural Balanced:** foliage and wood grain crisper and more natural than Photo-real Balanced, which smears the trees slightly.
+  - **Natural Rich:** the most detail of all.
+
+**Speed** (whole pictures through each engine; times include loading the model):
+
+| Run | Tiles | Time | Per tile |
+|---|---|---|---|
+| Natural 2×, interior 1024 → 2048 | 6 | 53 s | 8.9 s |
+| Natural 4×, interior 1024 → 4096 (BF16) | 20 | 174 s | 8.7 s |
+| Natural 4×, the same (8-bit) | 20 | 189 s | 9.5 s |
+| Natural Balanced, 4× (2× and Fast) | 6 | 57 s | |
+| Photo-real Rich, 4× | | 138 s | |
+| Photo-real Balanced, 4× | | 35 s | |
+
+- **Natural vs Photo-real:** Natural is about 1.3 to 1.6 times slower than Photo-real at the same level.
+- **Where the time goes:** the transformer is 75% of a tile (about 6.4 s in BF16). That's about 6.4 TFLOPS, close to what this GPU can do. Compiling its blocks with `mx.compile` saved a further 5%.
+- **PyTorch on MPS:** 9.5 s a tile, so MLX is a little faster.
+- **The M4:** the M4 Pro ran Photo-real 2.37 times as fast as the M4's measured speed. Natural is scaled the same way: about 23 s a tile on an M4 in 8 bits (`sizing.NATURAL_SECONDS_PER_TILE`).
+
+**Memory** (peak MLX memory added by one 1,024 px tile, 8-bit transformer loaded at 4.4 GB):
+
+| Stage | mflux autoencoder as it comes | In strips (`mlx_vae.py`) |
+|---|---|---|
+| Encode | +5.4 GB | +1.9 GB |
+| Transformer | +1.4 GB | +1.4 GB |
+| Decode | +9.6 GB | +1.8 GB |
+
+- **Why it was big:** evaluating the autoencoder layer by layer only got the decode down to 7.6 GB. The 3×3 convolutions at 1,024 px need several GB of scratch each.
+- **How strips fix it:** each convolution runs on strips of rows with one row of context, after GroupNorm statistics gathered over the whole tensor (Chan's algorithm, float32). Against a float32 autoencoder on a real photo, the strips are as accurate as mflux's own run: decode 46.64 vs 46.58 dB, encode error 6.0% vs 5.9%.
+- **The cost:** about 0.8 s more per tile. Bigger strips were no faster.
+- **Totals:** the whole engine peaks at about 10 GB in BF16 (17.7 GB before) and about 6.3 GB in 8 bits, so 16 GB Macs can run it.
+

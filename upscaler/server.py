@@ -81,7 +81,7 @@ from upscaler.config import (
     Settings,
     load_settings,
 )
-from upscaler.hardware import Hardware, detect_hardware, photoreal_support
+from upscaler.hardware import Hardware, detect_hardware, natural_support, photoreal_support
 from upscaler.imageio_utils import (
     SUPPORTED_IMAGE_EXTS,
     SUPPORTED_VIDEO_EXTS,
@@ -108,10 +108,14 @@ from upscaler.jobs import (
     delete_old_files,
     guests_may_use_host_cloud,
 )
+from upscaler.kandinsky import get_natural_engine
+from upscaler.kandinsky.base import DOWNLOAD_BYTES as NATURAL_DOWNLOAD_BYTES
 from upscaler.models import MODELS
 from upscaler.pipeline_image import (
     CLOUD_PREFIX,
     DEFAULT_MODE,
+    GENERATIVE,
+    NATURAL,
     PHOTOREAL,
     UPSCALE_ROUTES,
     cloud_scale,
@@ -123,6 +127,7 @@ from upscaler.sizing import (
     DEFAULT_DPI,
     DEFAULT_PHOTOREAL_LEVEL,
     DPI_CHOICES,
+    ENHANCE_PRESET,
     PHOTOREAL_LEVELS,
     PRESETS,
     describe_size,
@@ -216,6 +221,10 @@ PHOTOREAL_HOST_ONLY = (
     "Ask the person at the main computer to download Photo-real. Until then, Faithful keeps your pictures "
     "true to the original."
 )
+NATURAL_HOST_ONLY = (
+    "Ask the person at the main computer to download Natural. Until then, Faithful keeps your pictures "
+    "true to the original."
+)
 CPU_ONLY_NOTE = "CPU only: slow"
 STAGED_GONE = (
     "That picture isn't here any more. Pictures are kept for 24 hours after you add them, so please add it again."
@@ -252,6 +261,25 @@ PHOTOREAL_LEVEL_TEXT: dict[str, tuple[str, str, str]] = {  # id -> (label, descr
     "gentle": ("Gentle", "The softest and most true to the original.", "About 3–5 minutes per picture"),
 }
 
+# Natural's detail levels: the same routes as Photo-real's, with Kandinsky ImageSR 2.0's own 2x and 4x.
+NATURAL_LEVEL_TEXT: dict[str, tuple[str, str, str]] = {  # id -> (label, description, time for 2K to 8K, M4)
+    "balanced": (
+        "Balanced",
+        "Natural 2× with crisp texture, then the Fast model to full size. Right for most pictures.",
+        "About 6–8 minutes per picture",
+    ),
+    "rich": (
+        "Rich",
+        "Natural 4×: the most rebuilt detail, for small pictures and big prints.",
+        "About 17–34 minutes per picture",
+    ),
+    "gentle": (
+        "Gentle",
+        "Natural 2×, then a plain resize: the softest and most true to the original.",
+        "About 6–8 minutes per picture",
+    ),
+}
+
 # Listed in this order; Photo-real (SeedVR2) first, as it is the default for pictures.
 IMAGE_MODES: dict[str, tuple[str, str]] = {  # id -> (description, time for a 2K picture to 8K on an M4)
     PHOTOREAL: (
@@ -260,6 +288,13 @@ IMAGE_MODES: dict[str, tuple[str, str]] = {  # id -> (description, time for a 2K
             "genuine high-resolution photos (SeedVR2)."
         ),
         PHOTOREAL_LEVEL_TEXT[DEFAULT_PHOTOREAL_LEVEL][2],
+    ),
+    NATURAL: (
+        (
+            "Rebuilds crisp, natural texture while keeping colours and shapes close to your picture, with "
+            "Creativity from strict to reimagined. Also cleans pictures up at their own size (Kandinsky ImageSR 2.0)."
+        ),
+        NATURAL_LEVEL_TEXT[DEFAULT_PHOTOREAL_LEVEL][2],
     ),
     "faithful": (
         "Sharpens and cleans up noise and compression, keeping faces, logos, text and shapes exactly as they are.",
@@ -270,6 +305,7 @@ IMAGE_MODES: dict[str, tuple[str, str]] = {  # id -> (description, time for a 2K
     "faithful_sharp": ("For camera photos that are already clean and sharp.", "About 3 minutes per picture"),
 }
 PHOTOREAL_LABEL = "Photo-real"
+NATURAL_LABEL = "Natural"
 CLOUD_ETA_HINT = "About a minute per picture"
 
 
@@ -800,6 +836,7 @@ def status(request: Request, viewer: AnyViewer) -> dict:
     settings = load_settings()
     hardware = detect_hardware()
     photoreal = _photoreal_status(hardware)
+    natural = _natural_status(hardware)
     providers = [_provider_status(ctx, viewer, provider, settings) for provider in PROVIDERS.values()]
     cpu_only = hardware.device == "cpu"
     body = {
@@ -815,7 +852,8 @@ def status(request: Request, viewer: AnyViewer) -> dict:
             "note": hardware.note or (CPU_ONLY_NOTE if cpu_only else None),
         },
         "photoreal": photoreal,
-        "image_modes": _image_modes(photoreal["supported"], providers),
+        "natural": natural,
+        "image_modes": _image_modes(photoreal["supported"], providers, natural_supported=natural["supported"]),
         "sizes": [{"id": size, "label": label} for size, label in PRESETS.items()],
         "formats": [_output_format_entry(fmt) for fmt in OUTPUT_FORMATS],
         "dpi_choices": list(DPI_CHOICES),
@@ -851,22 +889,43 @@ def _photoreal_status(hardware: Hardware) -> dict:
     }
 
 
-def _image_modes(photoreal_supported: bool, providers: list[dict]) -> list[dict]:
+def _natural_status(hardware: Hardware) -> dict:
+    supported, reason = natural_support(hardware)
+    engine = get_natural_engine(hardware) if supported else None
+    if supported and engine is None:
+        supported, reason = False, "Natural can't run on this computer"
+    return {
+        "supported": supported,
+        "reason": reason,
+        "downloaded": bool(engine is not None and engine.weights_present()),
+        "engine": engine.name if engine is not None else None,
+        "download_gb": round(NATURAL_DOWNLOAD_BYTES / 1e9, 1),
+    }
+
+
+_MODE_LABELS = {PHOTOREAL: PHOTOREAL_LABEL, NATURAL: NATURAL_LABEL}
+_LEVEL_TEXT = {PHOTOREAL: PHOTOREAL_LEVEL_TEXT, NATURAL: NATURAL_LEVEL_TEXT}
+
+
+def _image_modes(photoreal_supported: bool, providers: list[dict], *, natural_supported: bool = False) -> list[dict]:
+    supported = {PHOTOREAL: photoreal_supported, NATURAL: natural_supported}
     modes = [
         {
             "id": mode,
-            "label": PHOTOREAL_LABEL if mode == PHOTOREAL else MODELS[mode].label,
+            "label": _MODE_LABELS[mode] if mode in _MODE_LABELS else MODELS[mode].label,
             "description": description,
             "eta_hint": eta_hint,
-            "available": photoreal_supported if mode == PHOTOREAL else True,
+            "available": supported.get(mode, True),
             "needs_key": False,
         }
         for mode, (description, eta_hint) in IMAGE_MODES.items()
     ]
-    modes[0]["levels"] = [
-        {"id": level, "label": label, "description": description, "eta_hint": eta_hint}
-        for level, (label, description, eta_hint) in PHOTOREAL_LEVEL_TEXT.items()
-    ]
+    for entry in modes:
+        if entry["id"] in GENERATIVE:
+            entry["levels"] = [
+                {"id": level, "label": label, "description": description, "eta_hint": eta_hint}
+                for level, (label, description, eta_hint) in _LEVEL_TEXT[entry["id"]].items()
+            ]
     for provider in providers:
         for model in provider["models"]:
             modes.append(
@@ -1283,7 +1342,7 @@ def image_options(raw: dict, settings: Settings) -> dict:
         raise HTTPException(400, f"Choose {', '.join(map(str, DPI_CHOICES[:-1]))} or {DPI_CHOICES[-1]} DPI.")
     level = raw.get("photoreal_level", DEFAULT_PHOTOREAL_LEVEL)
     if not isinstance(level, str) or level not in PHOTOREAL_LEVELS:
-        raise HTTPException(400, "Photo-real detail can be Balanced, Rich or Gentle.")
+        raise HTTPException(400, "Detail can be Balanced, Rich or Gentle.")
     return {
         "mode": mode,
         "size": size,
@@ -1563,18 +1622,23 @@ def estimate_job(body: EstimateRequest, viewer: Member) -> dict:
     elif problem := _format_problem(options["output_format"], result["out"]):
         result["warnings"].insert(0, problem)
     if options["mode"].startswith(CLOUD_PREFIX):
-        result["cost_usd"] = cloud_cost_usd(options["mode"], (body.width, body.height), tuple(result["out"]), vector)
+        enhance = options["size"] == ENHANCE_PRESET
+        result["cost_usd"] = cloud_cost_usd(
+            options["mode"], (body.width, body.height), tuple(result["out"]), vector, enhance=enhance
+        )
     return result
 
 
-def cloud_cost_usd(mode: str, src: tuple[int, int], out: tuple[int, int], vector: bool = False) -> float | None:
+def cloud_cost_usd(
+    mode: str, src: tuple[int, int], out: tuple[int, int], vector: bool = False, *, enhance: bool = False
+) -> float | None:
     """About what the cloud service charges for one picture, worked out the service's own way from
     the scale the job will ask it for (pipeline_image.cloud_scale: when one pass isn't enough, 16K or a
     small picture, it makes 4x and the Fast model on this computer does the rest, for free). 0 when
     nothing is sent (a vector, or a picture already big enough); None when the price comes out of a
-    plan's credits and isn't published."""
+    plan's credits and isn't published. "Same size" (`enhance`) is sent at 2x and brought back down."""
     _, provider_id, model_id = mode.split(":")
-    if vector or plan_passes(src, out).passes == 0:
+    if vector or (plan_passes(src, out).passes == 0 and not enhance):
         return 0.0
     price = PROVIDERS[provider_id].price_usd(model_id, src, cloud_scale(src, out))
     return None if price is None else round(price, 3)
@@ -2477,12 +2541,35 @@ def start_photoreal_download(request: Request, viewer: Member) -> dict:
     photoreal = _photoreal_status(detect_hardware())
     if not photoreal["supported"]:
         raise HTTPException(400, f"{photoreal['reason']}, so Photo-real can't be used here.")
+    return {"job": job_view(_start_download(request, viewer, PHOTOREAL), viewer)}
+
+
+@router.post("/natural/download")
+def start_natural_download(request: Request, viewer: Member) -> dict:
+    """Start the one-time Natural download (about 8 GB of the host's disk and internet), like Photo-real's."""
+    if not viewer.is_host:
+        raise HTTPException(403, NATURAL_HOST_ONLY)
+    natural = _natural_status(detect_hardware())
+    if not natural["supported"]:
+        raise HTTPException(400, f"{natural['reason']}, so Natural can't be used here.")
+    return {"job": job_view(_start_download(request, viewer, NATURAL), viewer)}
+
+
+def _start_download(request: Request, viewer: Member, model: str) -> Job:
+    """The running download of `model`'s weights, or a new one: two clicks (or two people) start one."""
     queue = _context(request).queue
-    with _download_lock:  # two clicks (or two people) still start just one download
-        job = next((j for j in queue.list() if j.kind == "download" and j.active), None)
+    with _download_lock:
+        job = next(
+            (
+                j
+                for j in queue.list()
+                if j.kind == "download" and j.active and (j.options or {}).get("model", PHOTOREAL) == model
+            ),
+            None,
+        )
         if job is None:
-            job = queue.submit("download", viewer.owner, [], {})
-    return {"job": job_view(job, viewer)}
+            job = queue.submit("download", viewer.owner, [], {} if model == PHOTOREAL else {"model": model})
+    return job
 
 
 # --- Cloud services ----------------------------------------------------------------------------

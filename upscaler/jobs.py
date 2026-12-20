@@ -49,6 +49,8 @@ GUEST_PREFIX = "guest:"
 PRIORITY_KINDS = ("preview",)  # quick jobs someone is waiting for: they go first
 CLOUD_PREFIX = "cloud:"  # pipeline_image.CLOUD_PREFIX, without loading the engines
 PHOTOREAL = "photoreal"  # pipeline_image.PHOTOREAL
+NATURAL = "natural"  # pipeline_image.NATURAL
+GENERATIVE = (PHOTOREAL, NATURAL)
 # On Macs with less memory than this, Photo-real's model (about 4.8 GB) is let go as soon as other
 # work starts (seedvr2.mlx_engine frees it after a minute's rest anyway).
 SMALL_MAC_GB = 24
@@ -692,23 +694,28 @@ def guests_may_use_host_cloud(settings: config.Settings) -> bool:
     return bool(settings.allow_guests_cloud and settings.access_password_hash)
 
 
-def release_photoreal_on_small_mac() -> None:
-    """Let Photo-real's model go now, on a Mac under SMALL_MAC_GB, for work that doesn't use it: that
-    work, and apps such as Photoshop or Figma alongside, need the memory more. It loads again, in a few
-    seconds, when Photo-real next runs. NVIDIA's runner is a program of its own that frees everything."""
+def release_photoreal_on_small_mac(keep: str | None = None) -> None:
+    """Let Photo-real's and Natural's models go now (except `keep`'s), on a Mac under SMALL_MAC_GB, for
+    work that doesn't use them: that work, and apps such as Photoshop or Figma alongside, need the
+    memory more. Each loads again, in a few seconds, when it next runs. NVIDIA's Photo-real runner is a
+    program of its own that frees everything."""
     from upscaler.hardware import detect_hardware
+    from upscaler.kandinsky import get_natural_engine
     from upscaler.seedvr2 import get_seedvr2_engine
 
     hardware = detect_hardware()
     if not hardware.apple_silicon or (hardware.memory_gb or 0) >= SMALL_MAC_GB:
         return
-    engine = get_seedvr2_engine(hardware)
-    if engine is None:
-        return
-    try:
-        engine.release()
-    except Exception:  # never a reason for the job itself to fail
-        log.warning("Couldn't free Photo-real's memory", exc_info=True)
+    for mode, get_engine in ((PHOTOREAL, get_seedvr2_engine), (NATURAL, get_natural_engine)):
+        if mode == keep:
+            continue
+        engine = get_engine(hardware)
+        if engine is None:
+            continue
+        try:
+            engine.release()
+        except Exception:  # never a reason for the job itself to fail
+            log.warning("Couldn't free a model's memory", exc_info=True)
 
 
 def run_image_job(job: Job, job_dir: Path, progress: ProgressFn, cancel: threading.Event) -> list[dict]:
@@ -725,8 +732,7 @@ def run_image_job(job: Job, job_dir: Path, progress: ProgressFn, cancel: threadi
     ):
         raise JobError(GUEST_CLOUD_NOT_ALLOWED)
 
-    if options.mode != pipeline_image.PHOTOREAL:
-        release_photoreal_on_small_mac()
+    release_photoreal_on_small_mac(keep=options.mode if options.mode in GENERATIVE else None)
     out_dir = output_dir_for(job)
     total = len(job.inputs)
     # Pictures made before a restart are kept, not made again (each result names its input).
@@ -857,8 +863,10 @@ def run_preview_job(job: Job, job_dir: Path, progress: ProgressFn, cancel: threa
     region = options.get("region")
     source = Path(job.inputs[0])
     routes = options.get("routes")
-    if routes is not None and not any(route.split(":")[0] == PHOTOREAL for route in routes):
-        release_photoreal_on_small_mac()
+    if routes is not None:
+        used = {route.split(":")[0] for route in routes} & set(GENERATIVE)
+        if len(used) < len(GENERATIVE):
+            release_photoreal_on_small_mac(keep=next(iter(used), None))
     items = preview.run_preview(
         source,
         routes,
@@ -899,8 +907,22 @@ def _photoreal_engine() -> tuple[Any, str]:
     return engine, reason or "Photo-real can't run on this computer"
 
 
+def _natural_engine() -> tuple[Any, str]:
+    """This computer's Natural engine, or None and the reason it can't run here."""
+    from upscaler.hardware import detect_hardware, natural_support
+    from upscaler.kandinsky import get_natural_engine
+
+    hardware = detect_hardware()
+    supported, reason = natural_support(hardware)
+    engine = get_natural_engine(hardware) if supported else None
+    return engine, reason or "Natural can't run on this computer"
+
+
 def run_download_job(job: Job, progress: ProgressFn, cancel: threading.Event) -> list[dict]:
-    engine, reason = _photoreal_engine()
+    """The one-time download of Photo-real's weights, or Natural's when the job's options say
+    {"model": "natural"}."""
+    model = (job.options or {}).get("model", PHOTOREAL)
+    engine, reason = _natural_engine() if model == NATURAL else _photoreal_engine()
     if engine is None:
         raise JobError(f"{reason}, so there's nothing to download.")
     engine.download_weights(progress, cancel)
