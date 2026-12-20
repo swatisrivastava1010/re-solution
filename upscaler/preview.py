@@ -22,7 +22,7 @@ from upscaler import sizing
 from upscaler.config import Cancelled, ProgressFn, UserError
 from upscaler.hardware import detect_hardware, natural_support, photoreal_support
 from upscaler.imageio_utils import load_image
-from upscaler.kandinsky import NaturalUnavailable
+from upscaler.kandinsky import NaturalUnavailable, get_natural_engine
 from upscaler.models import MODELS, ModelDownloadError
 from upscaler.seedvr2 import SeedVR2Unavailable
 from upscaler.tiling import BrokenOutput
@@ -185,7 +185,7 @@ def run_preview(
 
 def _check_routes(routes: list[str] | None, hardware) -> list[str]:
     if routes is None:
-        return [route for route in PREVIEW_ROUTES if _runs_here(_split(route)[0], hardware)]
+        return [route for route in PREVIEW_ROUTES if _default_route(route, hardware)]
     unknown = [route for route in routes if route not in LABELS or route == ORIGINAL]
     if unknown:
         raise UserError(f"These styles can't be previewed: {', '.join(map(str, unknown))}.")
@@ -195,6 +195,18 @@ def _check_routes(routes: list[str] | None, hardware) -> list[str]:
 def _runs_here(mode: str, hardware) -> bool:
     """False only for Photo-real or Natural on a computer that can't run it."""
     return mode not in _GENERATIVE or _GENERATIVE[mode](hardware)[0]
+
+
+def _default_route(route: str, hardware) -> bool:
+    """Whether "every style" includes this one: not Photo-real or Natural where they can't run, and not
+    Natural before its 8 GB download (Photo-real keeps its card, which offers the download)."""
+    mode = _split(route)[0]
+    if not _runs_here(mode, hardware):
+        return False
+    if mode == _NATURAL:
+        engine = get_natural_engine(hardware)
+        return engine is not None and engine.weights_present()
+    return True
 
 
 def _split(route: str) -> tuple[str, str]:

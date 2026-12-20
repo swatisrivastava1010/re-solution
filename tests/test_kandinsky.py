@@ -289,3 +289,31 @@ def test_real_model_enlarges_a_picture_naturally():
 
     assert out.shape == original.shape
     assert np.abs(out.astype(int) - original).mean() < 6
+
+
+def test_mlx_out_of_memory_is_reported_as_such(monkeypatch):
+    from upscaler.kandinsky import mlx_engine
+
+    engine = mlx_engine.MLXNaturalEngine(quantize=True, idle_seconds=60)
+    monkeypatch.setattr(base, "weights_cached", lambda: True)
+    monkeypatch.setattr(engine, "_load", lambda progress: None)
+    monkeypatch.setattr(base, "run_tiles", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("[metal::malloc] out")))
+    with pytest.raises(MemoryError):
+        engine.upscale(np.zeros((8, 8, 3), np.uint8), 2, progress=_no_progress, cancel=threading.Event())
+
+
+def test_default_preview_styles_leave_out_natural_until_downloaded(monkeypatch):
+    from upscaler import preview
+
+    class Engine:
+        downloaded = False
+
+        def weights_present(self):
+            return self.downloaded
+
+    engine = Engine()
+    monkeypatch.setattr(preview, "get_natural_engine", lambda hw: engine)
+    assert "natural:balanced" not in preview._check_routes(None, MAC_16GB)
+    engine.downloaded = True
+    assert "natural:balanced" in preview._check_routes(None, MAC_16GB)
+    assert "natural:balanced" not in preview._check_routes(None, MAC_8GB)

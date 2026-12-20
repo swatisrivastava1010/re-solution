@@ -1448,3 +1448,14 @@ def test_upscale_array_natural_unavailable_raises(engines):
     with pytest.raises(NaturalUnavailable):
         _array(gradient(32, 24), "natural:balanced", (128, 96))
     assert engines.natural.calls == []
+
+
+def test_a_mac_with_room_for_both_models_keeps_both(engines, tmp_path):
+    engines.hardware = Hardware("mps", "Apple M4 Max", 64, "mac", True)
+    released = []
+    engines.seedvr2.release = lambda: released.append("photoreal")
+    engines.natural.release = lambda: released.append("natural")
+    src = write_image(tmp_path / "room.png", 64, 48)
+    run(src, tmp_path / "out", mode="natural", size="2x")
+    run(src, tmp_path / "out", mode="photoreal", size="2x")
+    assert released == []

@@ -761,3 +761,11 @@ def test_progress_line_on_a_terminal():
     assert "\ra.png:  25%  Upscaling" in terminal.written
     assert " 50%" in terminal.written
     assert terminal.written.endswith("\n")
+
+
+def test_image_json_keeps_photoreals_download_messages_off_stdout(env, capsys):
+    env.engine.downloaded = False
+    assert cli.run(["image", str(picture(env.tmp, "a.png")), "--json"]) == 0
+    captured = capsys.readouterr()
+    assert [json.loads(line)["mode_used"] for line in captured.out.splitlines()] == ["photoreal"]
+    assert "7 GB" in captured.err

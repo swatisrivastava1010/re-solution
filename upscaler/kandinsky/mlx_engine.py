@@ -254,6 +254,9 @@ class MLXNaturalEngine:
 
                 if isinstance(exc, Cancelled):
                     raise
+                if _out_of_memory(exc):
+                    self._drop()
+                    raise MemoryError("Natural ran out of memory") from exc  # jobs word it for people
                 log.warning("Natural stopped partway through", exc_info=True)
                 raise NaturalUnavailable("Natural stopped partway through.") from exc
             finally:
@@ -302,6 +305,7 @@ class MLXNaturalEngine:
                 raise NaturalUnavailable("Natural hasn't been downloaded yet.")
             self._transformer = self._load_transformer(paths[0])
             self._vae = self._load_vae(paths[1])
+            base.exclude_from_backups()  # also for a copy downloaded before Re:Solution kept them out
         except NaturalUnavailable:
             self._drop()
             raise
@@ -377,6 +381,11 @@ class MLXNaturalEngine:
         except ImportError:
             return
         mx.clear_cache()
+
+
+def _out_of_memory(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    return "metal::malloc" in text or "out of memory" in text
 
 
 def _is_linear(path: str, module: Any) -> bool:

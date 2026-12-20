@@ -90,6 +90,9 @@ VECTOR_NOTE = "Vector image: drawn directly at full size, no AI needed"
 SECOND_PASS_MODE = "fast"  # when one pass isn't enough, the Fast model always does the second
 # What upscale_array can run: each Photo-real and Natural level, and every local model.
 UPSCALE_ROUTES = (*(f"{mode}:{level}" for mode in GENERATIVE for level in PHOTOREAL_LEVELS), *LOCAL_MODES)
+# Photo-real (about 5 GB) and Natural in BF16 (8 GB), each with a tile's working memory, plus room for
+# other apps: from this much memory a Mac keeps both loaded (release_generative).
+BOTH_MODELS_MAC_GB = 48
 SOFTNESS_PER_CREATIVITY = 0.5  # Creativity 100% is SeedVR2 softness 0.5; beyond that it loses the picture
 
 PRESET_TAGS = {
@@ -437,8 +440,11 @@ def _run_natural(
 def release_generative(keep: str | None = None) -> None:
     """Free Photo-real's or Natural's model (whichever isn't `keep`), so the two big models are never
     in memory together: SeedVR2 holds about 5 GB and Kandinsky 4 to 8 GB. Each loads again in a few
-    seconds when it next runs. Never a reason for a picture to fail."""
+    seconds when it next runs. Never a reason for a picture to fail. A Mac with BOTH_MODELS_MAC_GB or more
+    keeps both; on NVIDIA they're always freed, because Photo-real runs as a program of its own there."""
     hardware = detect_hardware()
+    if hardware.apple_silicon and (hardware.memory_gb or 0) >= BOTH_MODELS_MAC_GB:
+        return
     engines = []
     if keep != PHOTOREAL:
         engines.append(get_seedvr2_engine(hardware))

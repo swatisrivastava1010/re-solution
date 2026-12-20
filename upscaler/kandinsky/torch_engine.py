@@ -244,6 +244,7 @@ class TorchNaturalEngine:
         try:
             self._transformer = load_transformer(paths[0], self.device)
             self._vae = load_vae(paths[1], self.device)
+            base.exclude_from_backups()
         except ImportError as exc:
             self._drop()
             raise NaturalUnavailable("Natural isn't installed in this copy of the app.") from exc

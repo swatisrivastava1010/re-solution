@@ -472,12 +472,12 @@ def image_command(args: argparse.Namespace) -> int:
     try:
         # Vector pictures are drawn at full size without any AI, so they never need the download.
         needs_model = mode in (PHOTOREAL, NATURAL) and any(path.suffix.lower() not in _VECTOR_SUFFIXES for path in files)
-        if needs_model and not (_prepare_photoreal() if mode == PHOTOREAL else _prepare_natural(as_json)):
+        if needs_model and not (_prepare_photoreal(as_json) if mode == PHOTOREAL else _prepare_natural(as_json)):
             return 1
         with KeepAwake():
             done = [upscale_one(path, _label(path, n, len(files))) for n, path in enumerate(files, 1)]
     except Cancelled:
-        print("Stopped.")
+        print("Stopped.", file=sys.stderr if as_json else sys.stdout)
         return _EXIT_CANCELLED
     return 0 if all(done) else 1
 
@@ -519,16 +519,18 @@ def _prepare_natural(quiet: bool = False) -> bool:
     return True
 
 
-def _prepare_photoreal() -> bool:
-    """Download Photo-real the first time it's used. False if the download failed."""
+def _prepare_photoreal(quiet: bool = False) -> bool:
+    """Download Photo-real the first time it's used. False if the download failed. `quiet` (for --json)
+    sends the messages to stderr, so stdout carries only JSON."""
     from upscaler.hardware import detect_hardware
     from upscaler.seedvr2 import get_seedvr2_engine
 
     engine = get_seedvr2_engine(detect_hardware())
     if engine is None or engine.weights_present():
         return True
-    print("Photo-real needs a one-time 7 GB download (about 10 minutes on fast Wi-Fi). Downloading it now.")
-    progress = ProgressLine("Photo-real")
+    stream = sys.stderr if quiet else sys.stdout
+    print("Photo-real needs a one-time 7 GB download (about 10 minutes on fast Wi-Fi). Downloading it now.", file=stream)
+    progress = ProgressLine("Photo-real", stream)
     try:
         run_cancellable(lambda cancel: engine.download_weights(progress, cancel))
     except Cancelled:
@@ -536,7 +538,7 @@ def _prepare_photoreal() -> bool:
         raise
     except Exception as exc:  # reported in plain words
         progress.end()
-        print(f"The Photo-real download didn't finish. {_explain(exc)}")
+        print(f"The Photo-real download didn't finish. {_explain(exc)}", file=stream)
         return False
     progress.end()
     return True
