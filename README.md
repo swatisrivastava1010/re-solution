@@ -15,20 +15,20 @@
 
 ![The Re:Solution Photos page: drop pictures in, or try one of the five samples](docs/images/hero.png)
 
-Re:Solution (resolution, plus solving a problem) takes a small or soft picture and makes a big, sharp, detailed copy at 4K, 6K, 8K or even 16K. It turns videos into 4K with their sound kept. It cleans up noise and compression blur on the way, and it keeps your picture's own colours: only the fine detail is new.
+Re:Solution (resolution, plus solving a problem) takes a small or soft picture and makes a big, sharp, detailed copy at 4K, 6K, 8K or even 16K, or cleans it up at its own size. It turns videos into 4K with their sound kept. It cleans up noise and compression blur on the way, and it keeps your picture's own colours: only the fine detail is new.
 
 It runs in your web browser, but all the work happens on your computer. There's no sign-up and no watermark, and nothing is uploaded unless you choose a cloud service yourself. It's free and open source (MIT licence).
 
-**Contents:** [Install](#install-in-one-line) · [What it does](#what-it-does) · [How long it takes](#how-long-it-takes) · [Video](#video-to-4k) · [Cloud quality](#cloud-quality-optional) · [Share on Wi-Fi](#share-on-wi-fi) · [Designers' notes](#designers-notes) · [Troubleshooting](#troubleshooting) · [Updating](#updating) · [Uninstalling](#uninstalling) · [Credits](#credits)
+**Contents:** [Install](#install-in-one-line) · [What it does](#what-it-does) · [Natural](#natural-kandinsky-imagesr-20) · [How long it takes](#how-long-it-takes) · [Video](#video-to-4k) · [Cloud quality](#cloud-quality-optional) · [Share on Wi-Fi](#share-on-wi-fi) · [Designers' notes](#designers-notes) · [Troubleshooting](#troubleshooting) · [Updating](#updating) · [Uninstalling](#uninstalling) · [Credits](#credits)
 
 ## Install in one line
 
 ### What you need
 
-- **A Mac** with Apple Silicon (M1 or newer) and macOS 14 Sonoma or newer. Photo-real, the default mode for pictures, needs 16 GB of memory. On an 8 GB Mac, Re:Solution uses Faithful instead and tells you so.
-- **Or a Windows 10 or 11 PC** (64-bit, Intel or AMD). An NVIDIA graphics card makes it fast: a GeForce RTX 20 or GTX 16 series card or newer, with driver 580 or newer. Without one it still works, on the processor, just slowly. Older NVIDIA cards, such as the GTX 10 series or a Titan V, can't run the graphics software Re:Solution uses, so on those it uses the processor by itself. Photo-real needs a card with 12 GB of its own memory. Windows support is new: see [Notes from the maintainer](#notes-from-the-maintainer).
+- **A Mac** with Apple Silicon (M1 or newer) and macOS 14 Sonoma or newer. Photo-real, the default mode for pictures, and Natural need 16 GB of memory. On an 8 GB Mac, Re:Solution uses Faithful instead and tells you so.
+- **Or a Windows 10 or 11 PC** (64-bit, Intel or AMD). An NVIDIA graphics card makes it fast: a GeForce RTX 20 or GTX 16 series card or newer, with driver 580 or newer. Without one it still works, on the processor, just slowly. Older NVIDIA cards, such as the GTX 10 series or a Titan V, can't run the graphics software Re:Solution uses, so on those it uses the processor by itself. Photo-real needs a card with 12 GB of its own memory, and Natural one with 16 GB. Windows support is new: see [Notes from the maintainer](#notes-from-the-maintainer).
 - **Internet** for the install and the first time you use each mode. After that it works offline, apart from cloud modes.
-- **Disk space:** about 2 GB (about 6 GB on a PC with NVIDIA), plus 7.3 GB if you use Photo-real, plus room for your results (finished jobs also keep a copy of each original for a week, for comparing). A 16K TIFF is about 360 MB.
+- **Disk space:** about 2 GB (about 6 GB on a PC with NVIDIA), plus 7.3 GB if you use Photo-real and 8.1 GB if you use Natural, plus room for your results (finished jobs also keep a copy of each original for a week, for comparing). A 16K TIFF is about 360 MB.
 
 ### On a Mac
 
@@ -102,6 +102,7 @@ The easiest way is to send them the link to this page. If you zip up your own fo
 
 - Your browser opens Re:Solution at `http://127.0.0.1:7860`. If it doesn't, type that address into your browser.
 - The first time you use **Photo-real**, Re:Solution asks to download its model: a one-time 7 GB download, about 10 minutes on fast Wi-Fi. Click **Download now**, or **Use Faithful this time** if you'd rather wait. On Windows it also installs a small Photo-real add-on.
+- **Natural** asks the same way the first time: a one-time 8 GB download. Click **Download now**, or **Use Faithful this time**.
 - Each other mode downloads its own model the first time you use it, between about 5 MB and 140 MB.
 
 ## What it does
@@ -115,6 +116,7 @@ Each mode has its own colour and icon, used everywhere in the app, so you can al
 | Mode | Good for | Model |
 |---|---|---|
 | <img src="docs/images/icons/photoreal.svg" width="24" height="24" alt="Sparkles icon"> **Photo-real** (violet, the default) | Making AI images and photos look like genuine high-resolution photos. Sharpens, cleans up noise and compression, and adds natural new detail. | SeedVR2-3B |
+| <img src="docs/images/icons/natural.svg" width="24" height="24" alt="Leaf icon"> **Natural** (olive) | Crisp, natural texture that stays close to your picture's colours and shapes, with a Creativity dial from strict to reimagined. Also cleans pictures up at their own size. See [Natural](#natural-kandinsky-imagesr-20). | Kandinsky ImageSR 2.0 |
 | <img src="docs/images/icons/faithful.svg" width="24" height="24" alt="Shield icon"> **Faithful** (teal) | Keeping faces, logos, text and furniture shapes exactly as they are, while sharpening and cleaning up. | 4xBHI_dat2_real |
 | <img src="docs/images/icons/faithful.svg" width="24" height="24" alt="Shield icon"> **Faithful for sharp photos** (teal, under "More modes") | Camera photos that are already clean and sharp. | 4xNomos2_hq_dat2 |
 | <img src="docs/images/icons/fast.svg" width="24" height="24" alt="Lightning icon"> **Fast** (amber) | Results in seconds, for trying things out. | 4x-ClearRealityV1 |
@@ -124,17 +126,18 @@ Each mode has its own colour and icon, used everywhere in the app, so you can al
 
 Jobs show their state the same way: grey while waiting, blue while working, green when done and red if there's a problem, always with an icon and a word too.
 
-Photo-real **invents** fine detail, so the app reminds you: "Photo-real invents fine detail. Check faces, logos and text, or switch to Faithful."
+Photo-real and Natural **invent** fine detail, so the app reminds you: "Photo-real invents fine detail. Check faces, logos and text, or switch to Faithful."
 
 ### Sizes up to 16K
 
 - **4K, 6K, 8K or 16K** make the long side 3,840, 6,144, 8,192 or 16,384 pixels. 8K is the default.
 - **8K TV** and **16K TV** fit the picture inside 7,680 × 4,320 or 15,360 × 8,640, turned for portrait pictures.
 - **2×, 3× or 4× bigger** multiply both sides.
+- **Same size, cleaned up** keeps the picture's size and cleans up noise, compression blocks and softness. Natural has a model step made for this; the other modes enlarge the picture and bring it back down to its own size, which cleans it up the same way.
 
 Before you start, a readout shows the final size, how big it prints, the file size and how long it will take. 16K usually takes two AI passes (your mode, then the Fast model to full size), and Re:Solution warns you first if the disk is short of space. On a screen, 16K looks the same as 8K: it's for big prints.
 
-If a picture is already bigger than the size you picked, Re:Solution saves a copy and tells you. A small picture (under about 1,600 pixels going to 8K) needs two passes and can look a little painted; the app warns you when that happens.
+If a picture is already bigger than the size you picked, Re:Solution saves a copy and tells you (pick **Same size, cleaned up** to clean it up anyway). A small picture (under about 1,600 pixels going to 8K) needs two passes and can look a little painted; the app warns you when that happens.
 
 ### Photo-real's three detail levels
 
@@ -219,20 +222,33 @@ The same engine runs in Terminal (Mac) from the app's folder:
 cd ~/Applications/Re-Solution
 .venv/bin/python -m upscaler image photo.jpg --size 8k --mode faithful
 .venv/bin/python -m upscaler image poster.png --size 16k --level rich --format tiff --dpi 300
+.venv/bin/python -m upscaler image scan.jpg --mode natural --size 1x --json
 .venv/bin/python -m upscaler video clip.mov --mode fast --preview-seconds 3
 ```
 
 On Windows, open PowerShell, run `cd $env:LOCALAPPDATA\Re-Solution` and use `.venv\Scripts\python` instead. For a zip copy, start from its folder (it has a `.venv` after the first start).
 
-- `--mode`: `photoreal` (the default), `faithful`, `faithful_sharp`, `fast`, `illustration`, or `cloud:<service>:<model>`
-- `--level`: `balanced`, `rich` or `gentle` (Photo-real only)
-- `--size`: `4k`, `6k`, `8k` (the default), `8k_tv`, `16k`, `16k_tv`, `2x`, `3x` or `4x`
+- `--mode`: `photoreal` (the default), `natural`, `faithful`, `faithful_sharp`, `fast`, `illustration`, or `cloud:<service>:<model>`
+- `--level`: `balanced`, `rich` or `gentle` (Photo-real and Natural)
+- `--creativity`: how much new detail Photo-real or Natural may invent, `0` to `100` (the default is 0)
+- `--size`: `4k`, `6k`, `8k` (the default), `8k_tv`, `16k`, `16k_tv`, `1x` (same size, cleaned up), `2x`, `3x` or `4x`
 - `--format`: `jpeg`, `png`, `tiff`, `webp` or `original`; `--dpi`: `72`, `150`, `300` or `600`
+- `--json`: print one line of JSON per picture (its file, size, mode and notes) instead of sentences, for scripts; progress goes to the error stream
 - Video `--mode`: `fast` (the default), `general` (Balanced) or `faithful` (Best)
 
 Add `--help` to see every option.
 
 </details>
+
+## Natural (Kandinsky ImageSR 2.0)
+
+Natural uses [Kandinsky ImageSR 2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) (Kandinsky Lab, MIT licence), a one-step AI model that rebuilds crisp, believable texture: leaves, wood grain, bolts and rivets, fabric. It keeps colours and shapes very close to your picture. Re:Solution runs its own fast version on Apple Silicon, and on NVIDIA cards with 16 GB of memory.
+
+- **The same three levels as Photo-real:** **Balanced** (Natural 2×, then the Fast model to full size; the default), **Rich** (Natural 4×, the most rebuilt detail, for small pictures and big prints) and **Gentle** (Natural 2×, then a plain resize).
+- **Creativity** moves in nine steps. At 0% (where it starts) Natural keeps shapes and lettering strict. 50% is the model's own balance, and 100% reimagines the most. **Stay close to the original** works just as it does for Photo-real.
+- **Same size, cleaned up** uses the model's own 1× step, so it's quick: about 2 minutes for a 2K picture on an M4.
+- **Photo-real or Natural?** Open **Preview styles**: it now shows Natural Balanced next to Photo-real's levels. In our tests on the five sample pictures, Natural kept fine structure, such as foliage, wood grain and small hardware, crisper and more natural than Photo-real Balanced. Photo-real kept flat areas (plain walls, studio backgrounds) a little smoother. Natural takes a little longer.
+- **How it runs:** pictures are cut into overlapping 1,024-pixel tiles, blended without seams. On a Mac with less than 24 GB of memory, the model runs in 8 bits, which halves its memory with no visible difference (it scored the same as full precision in our tests). Its autoencoder runs in strips, so a tile needs about 2 GB of working memory instead of 10. These ideas follow [Upcello](https://github.com/PowerBeef/Upcello), a native app that runs the same model on the newest Macs and iPhones.
 
 ## How long it takes
 
@@ -243,6 +259,9 @@ On an M4 MacBook with 16 GB of memory, for a 1–2K picture (from 941 × 1,672 t
 | <img src="docs/images/icons/photoreal.svg" width="16" height="16" alt=""> Photo-real · Balanced (default) | about 3–6 minutes | about 3–6 minutes |
 | <img src="docs/images/icons/photoreal.svg" width="16" height="16" alt=""> Photo-real · Rich | about 10–22 minutes | about 11–22 minutes |
 | <img src="docs/images/icons/photoreal.svg" width="16" height="16" alt=""> Photo-real · Gentle | about 3–5 minutes | about 3–6 minutes |
+| <img src="docs/images/icons/natural.svg" width="16" height="16" alt=""> Natural · Balanced | about 6–8 minutes | about 6–8 minutes |
+| <img src="docs/images/icons/natural.svg" width="16" height="16" alt=""> Natural · Rich | about 17–34 minutes | about 17–35 minutes |
+| <img src="docs/images/icons/natural.svg" width="16" height="16" alt=""> Natural · Gentle | about 6–8 minutes | about 6–8 minutes |
 | <img src="docs/images/icons/faithful.svg" width="16" height="16" alt=""> Faithful (either kind) | about 1–3 minutes | about 2–3 minutes |
 | <img src="docs/images/icons/fast.svg" width="16" height="16" alt=""> Fast | a few seconds | under a minute |
 | <img src="docs/images/icons/illustration.svg" width="16" height="16" alt=""> Illustration | about 15 seconds | under a minute |
@@ -250,7 +269,7 @@ On an M4 MacBook with 16 GB of memory, for a 1–2K picture (from 941 × 1,672 t
 
 Yes, Photo-real takes minutes, not seconds. Start it and make a cup of tea. You can add more pictures while it works: they wait their turn.
 
-- Each model's speed was measured on the M4, and the times above are worked out from those speeds. For Photo-real, that's SeedVR2's measured speed on tiles of a picture. The app shows its own estimate for each picture before you start.
+- Each model's speed was measured on the M4, and the times above are worked out from those speeds. For Photo-real, that's SeedVR2's measured speed on tiles of a picture. Natural was measured on an M4 Pro (8.8 seconds a tile) and scaled to the M4 by how much faster the M4 Pro runs Photo-real. The app shows its own estimate for each picture before you start.
 - Bigger pictures take longer. For example, a 12-megapixel phone photo going to 8K takes about 9 minutes in Faithful and about 20 minutes in Photo-real Balanced.
 - Other computers will be faster or slower. A recent NVIDIA card should be roughly 4 times faster (our estimate). Without one, on the processor only, expect roughly 15 times longer, and Photo-real isn't available.
 
@@ -398,21 +417,21 @@ The first start downloads the app's parts: about 400 MB, or about 3 GB on a PC w
 <details>
 <summary><strong>It says "Photo-real needs 16 GB of memory; used Faithful instead."</strong></summary>
 
-Photo-real only runs on Macs with at least 16 GB of memory, or NVIDIA cards with at least 12 GB. On other computers Re:Solution uses Faithful and says so. For the Photo-real look on such a computer, try fal.ai's SeedVR2 cloud mode, about 5¢ a picture (see [Cloud quality](#cloud-quality-optional)).
+Photo-real only runs on Macs with at least 16 GB of memory, or NVIDIA cards with at least 12 GB. Natural needs the same Macs, or an NVIDIA card with 16 GB ("Natural needs 16 GB of memory"). On other computers Re:Solution uses Faithful and says so. For the Photo-real look on such a computer, try fal.ai's SeedVR2 cloud mode, about 5¢ a picture (see [Cloud quality](#cloud-quality-optional)).
 
 </details>
 
 <details>
 <summary><strong>"Out of memory", or the computer is very slow while it works</strong></summary>
 
-Photo-real uses most of a 16 GB Mac's memory. Close other apps, especially browsers with lots of tabs and photo or video editors. If it still struggles, pick a smaller size, Photo-real Balanced or Gentle instead of Rich, or Faithful.
+Photo-real and Natural use much of a 16 GB Mac's memory (Re:Solution never keeps both loaded at once). Close other apps, especially browsers with lots of tabs and photo or video editors. If it still struggles, pick a smaller size, Photo-real Balanced or Gentle instead of Rich, or Faithful.
 
 </details>
 
 <details>
-<summary><strong>Photo-real changed a face, a logo or some text</strong></summary>
+<summary><strong>Photo-real or Natural changed a face, a logo or some text</strong></summary>
 
-Photo-real redraws fine detail. Use **Faithful** for that picture, or open **Preview styles** and compare first. Lower **Creativity**, or raise **Stay close to the original**, to keep it closer.
+Photo-real and Natural redraw fine detail. Use **Faithful** for that picture, or open **Preview styles** and compare first. Lower **Creativity**, or raise **Stay close to the original**, to keep it closer.
 
 </details>
 
@@ -521,7 +540,9 @@ If the window then shows an error that mentions `uv.lock`, your copy of uv is to
 
    - **Zip copy:** the same, starting from your copy's folder instead, for example `~/re-solution-main/.venv/bin/hf` on a Mac or `& "$env:USERPROFILE\re-solution-main\.venv\Scripts\hf.exe"` on Windows.
 
-   It shows what it's about to delete (about 7.3 GB) and asks "Proceed with deletion?": type `y` and press **Return** (**Enter** on Windows). If it says "Nothing to delete" or "Cache directory not found", the model was never downloaded. It removes only Photo-real's model; other apps' models stay where they are. Deleting the `models--numz--SeedVR2_comfyUI` folder by hand isn't always enough: if another app downloaded the model first, the 7 GB can sit in a shared `blobs` folder next to it, which this command also clears.
+   Remove Natural's 8 GB model the same way, with `model/kandinskylab/Kandinsky-ImageSR-2.0` in place of `model/numz/SeedVR2_comfyUI`.
+
+   It shows what it's about to delete (about 7.3 GB, or 8.1 GB for Natural) and asks "Proceed with deletion?": type `y` and press **Return** (**Enter** on Windows). If it says "Nothing to delete" or "Cache directory not found", the model was never downloaded. It removes only Photo-real's model; other apps' models stay where they are. Deleting the `models--numz--SeedVR2_comfyUI` folder by hand isn't always enough: if another app downloaded the model first, the 7 GB can sit in a shared `blobs` folder next to it, which this command also clears.
 4. Delete the app:
    - **Mac, one-line install:** the `~/Applications/Re-Solution` folder, the **Re-Solution** app next to it in `~/Applications`, and the **Re-Solution** alias on your Desktop.
    - **Windows, one-line install:** the `%LOCALAPPDATA%\Re-Solution` folder, and the **Re-Solution** shortcuts on the Desktop and in the Start menu.
@@ -551,6 +572,7 @@ Re:Solution stands on free models and software made by other people. Thank you t
 | Used for | Model | Made by | Licence |
 |---|---|---|---|
 | Photo-real | [SeedVR2-3B](https://github.com/ByteDance-Seed/SeedVR), model files from [numz/SeedVR2_comfyUI](https://huggingface.co/numz/SeedVR2_comfyUI) | ByteDance Seed team (files repackaged by NumZ) | Apache-2.0 |
+| Natural | [Kandinsky ImageSR 2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0), with the [FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) autoencoder | Kandinsky Lab; autoencoder by Black Forest Labs | MIT; Apache-2.0 |
 | Faithful, Best (video) | [4xBHI_dat2_real](https://github.com/Phhofm/models/releases/tag/4xBHI_dat2_real) | Philip Hofmann (Phhofm) | CC-BY-4.0 |
 | Faithful for sharp photos | [4xNomos2_hq_dat2](https://github.com/Phhofm/models/releases/tag/4xNomos2_hq_dat2) | Philip Hofmann (Phhofm) | CC-BY-4.0 |
 | Fast (pictures and video) | [4x-ClearRealityV1](https://huggingface.co/Kim2091/ClearRealityV1) | Kim2091 | Apache-2.0 |
@@ -558,7 +580,7 @@ Re:Solution stands on free models and software made by other people. Thank you t
 | Balanced (video) | [realesr-general-x4v3](https://github.com/xinntao/Real-ESRGAN) | Xintao Wang and the Real-ESRGAN authors | BSD-3-Clause |
 | Spotting faces for auto-suggest | [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) | Shiqi Yu and the OpenCV Zoo team | MIT |
 
-Photo-real runs on Macs through [mflux](https://github.com/mflux-community/mflux) and Apple's [MLX](https://github.com/ml-explore/mlx) (both MIT), and on NVIDIA PCs through NumZ and AInVFX's [ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) (Apache-2.0). Other big helpers include PyTorch, spandrel, FastAPI, Pillow, pillow-heif, rawpy with LibRaw, resvg, OpenCV, FFmpeg, segno and uv.
+Photo-real runs on Macs through [mflux](https://github.com/mflux-community/mflux) and Apple's [MLX](https://github.com/ml-explore/mlx) (both MIT), and on NVIDIA PCs through NumZ and AInVFX's [ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) (Apache-2.0). Natural runs on Macs through Re:Solution's own MLX code (with mflux's autoencoder), and on NVIDIA PCs through Hugging Face's [Diffusers](https://github.com/huggingface/diffusers) (Apache-2.0). Natural's Same-size step, Creativity dial, seamless tiling and strip-by-strip autoencoder follow [Upcello](https://github.com/PowerBeef/Upcello) by Patrice Déry (Apache-2.0). Other big helpers include PyTorch, spandrel, FastAPI, Pillow, pillow-heif, rawpy with LibRaw, resvg, OpenCV, FFmpeg, segno and uv.
 
 Every model here allows commercial use. The two CC-BY-4.0 models ask for credit, which this page and the app's About page give. None of these licences claims any rights over your pictures or videos. The full list of models and libraries, with authors, licences and links, is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 

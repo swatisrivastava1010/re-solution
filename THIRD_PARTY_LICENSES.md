@@ -14,6 +14,8 @@ Every model Re:Solution offers allows commercial use. None of these licences cla
 |---|---|---|---|---|
 | Photo-real (images, default) | SeedVR2-3B | ByteDance Seed team (Jianyi Wang, Shanchuan Lin, Zhijie Lin, Yuxi Ren, Meng Wei, Zongsheng Yue, Shangchen Zhou, Hao Chen, Yang Zhao, Ceyuan Yang, Xuefeng Xiao, Chen Change Loy, Lu Jiang) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [github.com/ByteDance-Seed/SeedVR](https://github.com/ByteDance-Seed/SeedVR), [huggingface.co/ByteDance-Seed/SeedVR2-3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B) |
 | Photo-real model files | SeedVR2 3B fp16 weights and VAE (`seedvr2_ema_3b_fp16.safetensors`, `ema_vae_fp16.safetensors`), repackaged from ByteDance's release | NumZ | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/numz/SeedVR2_comfyUI](https://huggingface.co/numz/SeedVR2_comfyUI) |
+| Natural (images) | Kandinsky ImageSR 2.0, a one-step diffusion transformer with baked zero-text conditioning (`transformer/diffusion_pytorch_model.safetensors`, pinned to revision `7b97cf4`) | Kandinsky Lab | [MIT](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) | [huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0), [github.com/kandinskylab/kandinsky-image-sr](https://github.com/kandinskylab/kandinsky-image-sr) |
+| Natural's autoencoder | FLUX.1-schnell autoencoder (`vae/diffusion_pytorch_model.safetensors`, shipped inside the Kandinsky ImageSR 2.0 release) | Black Forest Labs | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/black-forest-labs/FLUX.1-schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) |
 | Faithful (images), Best (video) | 4xBHI_dat2_real (`4xBHI_dat2_real.safetensors`) | Philip Hofmann (Phhofm) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | [github.com/Phhofm/models, release 4xBHI_dat2_real](https://github.com/Phhofm/models/releases/tag/4xBHI_dat2_real) |
 | Faithful for sharp photos (images) | 4xNomos2_hq_dat2 (`4xNomos2_hq_dat2.pth`) | Philip Hofmann (Phhofm) | [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (the release page reads "CC-BY-0.4", a typo; [OpenModelDB](https://openmodeldb.info/models/4x-Nomos2-hq-dat2) lists CC-BY-4.0) | [github.com/Phhofm/models, release 4xNomos2_hq_dat2](https://github.com/Phhofm/models/releases/tag/4xNomos2_hq_dat2) |
 | Fast (images and video), and the second pass for 16K and Photo-real Balanced | 4x-ClearRealityV1 (`4x-ClearRealityV1.safetensors`) | Kim2091 | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/Kim2091/ClearRealityV1](https://huggingface.co/Kim2091/ClearRealityV1) |
@@ -33,13 +35,19 @@ If you share pictures made with Faithful mode, you don't have to credit anyone: 
 
 [spandrel](https://github.com/chaiNNer-org/spandrel) supplies the code that runs the upscaling models other than Photo-real (the DAT, SPAN, RRDB and SRVGGNetCompact network designs). Its main package only includes architectures under permissive or public-domain licences (MIT, Apache-2.0, public domain), and each architecture keeps its original licence. YuNet runs through OpenCV (below).
 
-## Photo-real engines
+## Photo-real and Natural engines
 
 | Engine | Used on | Author | Licence | Source |
 |---|---|---|---|---|
 | mflux 0.23 | Apple Silicon Macs | Filip Strand and the mflux community | [MIT](https://github.com/mflux-community/mflux/blob/main/LICENSE) | [github.com/mflux-community/mflux](https://github.com/mflux-community/mflux) |
 | MLX and mlx-metal | Apple Silicon Macs | Apple (ml-explore) | [MIT](https://github.com/ml-explore/mlx/blob/main/LICENSE) | [github.com/ml-explore/mlx](https://github.com/ml-explore/mlx) |
+| Natural's MLX engine (Re:Solution's own code in `upscaler/kandinsky/`: the transformer written layer for layer after Kandinsky Lab's MIT-licensed PyTorch model, and mflux's FLUX.1 autoencoder run in strips) | Apple Silicon Macs | Re:Solution, after Kandinsky Lab | MIT | this repository |
+| Diffusers (its Kandinsky 5 transformer layers and AutoencoderKL, for Natural's PyTorch engine) | NVIDIA PCs | Hugging Face | [Apache-2.0](https://github.com/huggingface/diffusers/blob/main/LICENSE) | [github.com/huggingface/diffusers](https://github.com/huggingface/diffusers) |
 | ComfyUI-SeedVR2_VideoUpscaler (its standalone command-line tool, downloaded on first use with its own packages into a separate folder) | NVIDIA PCs | NumZ and AInVFX (Adrien Toupet) | [Apache-2.0](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler/blob/main/LICENSE) | [github.com/numz/ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler) |
+
+### Ideas from Upcello
+
+Natural follows several ideas from [Upcello](https://github.com/PowerBeef/Upcello) by Patrice Déry (Apache-2.0), a native Mac and iPhone app that runs the same Kandinsky model: the Same-size clean-up (its ×1 Enhance), the Creativity dial from 0 to 8, boundary-aware Hann blending of tiles, running the autoencoder in strips with whole-picture GroupNorm statistics so a 16 GB Mac has room, keeping model downloads out of Time Machine, a JSON mode for the command line, and checking quality with PSNR, SSIM and CIEDE2000. No Upcello code is used: Upcello is written in Swift and Metal for M5 and newer chips, and Re:Solution's versions are written in Python for every Apple Silicon Mac and NVIDIA PCs.
 
 ## Main libraries
 
@@ -51,7 +59,8 @@ If you share pictures made with Faithful mode, you don't have to credit anyone: 
 | torchvision | Image helpers for PyTorch | The PyTorch Foundation and contributors | BSD-3-Clause | [github.com/pytorch/vision](https://github.com/pytorch/vision) |
 | NVIDIA CUDA libraries (inside the Windows PyTorch build for NVIDIA cards) | Let PyTorch use NVIDIA graphics cards | NVIDIA | [NVIDIA CUDA licence](https://docs.nvidia.com/cuda/eula/index.html) | [pytorch.org](https://pytorch.org) |
 | spandrel | Loads the upscaling models | chaiNNer team | MIT | [github.com/chaiNNer-org/spandrel](https://github.com/chaiNNer-org/spandrel) |
-| Hugging Face Hub (`huggingface_hub`), safetensors, transformers, tokenizers, hf-transfer, hf-xet | Download and read the Photo-real model | Hugging Face | Apache-2.0 | [github.com/huggingface](https://github.com/huggingface) |
+| Hugging Face Hub (`huggingface_hub`), safetensors, transformers, tokenizers, hf-transfer, hf-xet | Download and read the Photo-real and Natural models | Hugging Face | Apache-2.0 | [github.com/huggingface](https://github.com/huggingface) |
+| diffusers, with importlib-metadata, zipp and lazy-importer | Natural on NVIDIA PCs (see above) | Hugging Face (diffusers); Jason R. Coombs (importlib-metadata, zipp); the lazy-importer authors | Apache-2.0 (diffusers, importlib-metadata, lazy-importer), MIT (zipp) | [github.com/huggingface/diffusers](https://github.com/huggingface/diffusers) |
 | NumPy | Pixel maths | NumPy developers | BSD-3-Clause, plus bundled parts under 0BSD, MIT, Zlib and CC0-1.0 | [numpy.org](https://numpy.org) |
 | Pillow | Opens and saves most picture formats | Jeffrey A. Clark and contributors | MIT-CMU | [github.com/python-pillow/Pillow](https://github.com/python-pillow/Pillow) |
 | pillow-heif | Opens and saves iPhone HEIC photos | Alexander Piskun | BSD-3-Clause for its own code; its download bundles libheif and libde265 (LGPL-3.0) and x265 (GPL-2.0), so the bundle as a whole is GPL-2.0 | [github.com/bigcat88/pillow_heif](https://github.com/bigcat88/pillow_heif) |

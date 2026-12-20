@@ -174,11 +174,21 @@ def download_seedvr2_weights(progress: ProgressFn, cancel: threading.Event) -> P
                 raise SeedVR2Unavailable("The Photo-real download didn't finish. Check the internet connection and try again.") from exc
             _verify(Path(path), file, progress, done + file.size_bytes, cancel)
         done += file.size_bytes
+    _exclude_from_backups()
     progress(1.0, "Photo-real is ready.")
     folder = cached_weights_dir()
     if folder is None:
         raise SeedVR2Unavailable("The Photo-real download didn't finish. Please try again.")
     return folder
+
+
+def _exclude_from_backups() -> None:
+    """Keep the 7 GB of weights out of Time Machine (kandinsky.base.exclude_from_backups)."""
+    from huggingface_hub.file_download import repo_folder_name
+
+    from upscaler.kandinsky.base import exclude_from_backups
+
+    exclude_from_backups(hub_cache_dir() / repo_folder_name(repo_id=SEEDVR2_REPO, repo_type="model"))
 
 
 def remove_stale_partial_downloads() -> None:

@@ -1,7 +1,8 @@
 """Upscale one picture: open it, run the chosen engine, resize to the exact size, finish, save.
 
-Engines: Photo-real (SeedVR2, the default), the local spandrel models, or a cloud service.
-Photo-real falls back to Faithful, with a note, whenever it can't run on this computer.
+Engines: Photo-real (SeedVR2, the default), Natural (Kandinsky ImageSR 2.0), the local spandrel models,
+or a cloud service. Photo-real and Natural fall back to Faithful, with a note, whenever they can't run on
+this computer. Natural has the same three detail levels as Photo-real, with its own 2x and 4x.
 Photo-real has three detail levels (sizing.photoreal_route): Balanced (SeedVR2 2x, then the Fast
 model straight to the size; the default), Rich (SeedVR2 4x) and Gentle (SeedVR2 2x, then a plain
 resize). When one 4x pass isn't enough (16K, or a small picture), the Fast model takes the first
@@ -10,6 +11,9 @@ a big picture going to 16K never makes the model's 4x picture (32K) first.
 
 Vector pictures (SVG) skip the engines: they're drawn straight at the size asked for, whatever the
 mode, then finished and saved like any other result.
+
+"Same size" (sizing.ENHANCE_PRESET) cleans a picture up without enlarging it: Natural runs its own 1x
+step, and the other engines enlarge it and come back down to the picture's own size.
 
 `upscale_array` runs just the engine part on pixels in memory, for the "Preview styles" crops.
 
@@ -32,7 +36,7 @@ from PIL import Image
 from upscaler.cloud import CloudProvider, get_provider, keys
 from upscaler.config import Cancelled, ProgressFn, UserError
 from upscaler.finishing import GRAIN_LEVELS, finish
-from upscaler.hardware import Hardware, detect_hardware, photoreal_support
+from upscaler.hardware import Hardware, detect_hardware, natural_support, photoreal_support
 from upscaler.imageio_utils import (
     FORMATS_WITH_ALPHA,
     OUTPUT_SUFFIXES,
@@ -49,15 +53,19 @@ from upscaler.imageio_utils import (
     unique_path,
     write_tile_pyramid,
 )
+from upscaler.kandinsky import NaturalUnavailable, get_natural_engine
+from upscaler.kandinsky.base import creativity_level
 from upscaler.models import MODELS, LoadedModel, ensure_model, load_model, unload_model
 from upscaler.seedvr2 import SeedVR2Unavailable, get_seedvr2_engine
 from upscaler.sizing import (
     DEFAULT_DPI,
     DEFAULT_PHOTOREAL_LEVEL,
+    ENHANCE_PRESET,
     MAX_LANCZOS_STRETCH,
     PHOTOREAL_LEVELS,
     PRESETS,
     estimated_file_bytes,
+    natural_route,
     pass_seconds,
     photoreal_route,
     plan_passes,
@@ -69,6 +77,8 @@ from upscaler.tiling import upscale_tiled, upscale_tiled_to
 log = logging.getLogger(__name__)
 
 PHOTOREAL = "photoreal"
+NATURAL = "natural"  # Kandinsky ImageSR 2.0
+GENERATIVE = (PHOTOREAL, NATURAL)  # the modes with detail levels, Creativity and "Stay close to the original"
 DEFAULT_MODE = PHOTOREAL  # SeedVR2 is the default for pictures: the family's choice
 FALLBACK_MODE = "faithful"
 LOCAL_MODES = ("faithful", "faithful_sharp", "fast", "illustration")  # also their MODELS keys
@@ -78,8 +88,8 @@ VECTOR = "vector"  # mode_used for an SVG, drawn at full size instead of upscale
 VECTOR_FORMAT = "SVG"  # LoadedImage.format of a vector picture
 VECTOR_NOTE = "Vector image: drawn directly at full size, no AI needed"
 SECOND_PASS_MODE = "fast"  # when one pass isn't enough, the Fast model always does the second
-# What upscale_array can run: each Photo-real level, and every local model.
-UPSCALE_ROUTES = (*(f"{PHOTOREAL}:{level}" for level in PHOTOREAL_LEVELS), *LOCAL_MODES)
+# What upscale_array can run: each Photo-real and Natural level, and every local model.
+UPSCALE_ROUTES = (*(f"{mode}:{level}" for mode in GENERATIVE for level in PHOTOREAL_LEVELS), *LOCAL_MODES)
 SOFTNESS_PER_CREATIVITY = 0.5  # Creativity 100% is SeedVR2 softness 0.5; beyond that it loses the picture
 
 PRESET_TAGS = {
@@ -89,6 +99,7 @@ PRESET_TAGS = {
     "8k_tv": "8KTV",
     "16k": "16K",
     "16k_tv": "16KTV",
+    "1x": "1x",
     "2x": "2x",
     "3x": "3x",
     "4x": "4x",
@@ -125,9 +136,9 @@ class ImageOptions:
     grain: str = "off"
     output_format: str = "jpeg"  # "jpeg" | "png" | "tiff" | "webp" | "original" (the picture's own format)
     dpi: int = DEFAULT_DPI  # written into the file, so it opens at the right print size
-    photoreal_level: str = DEFAULT_PHOTOREAL_LEVEL  # "balanced" | "rich" | "gentle"
-    creativity: float = 0.0  # Photo-real (0..1): how much new detail SeedVR2 may invent
-    resemblance: float = 1.0  # Photo-real (0..1): how much of its result is kept over a plain enlargement
+    photoreal_level: str = DEFAULT_PHOTOREAL_LEVEL  # Photo-real and Natural: "balanced" | "rich" | "gentle"
+    creativity: float = 0.0  # Photo-real and Natural (0..1): how much new detail the model may invent
+    resemblance: float = 1.0  # Photo-real and Natural (0..1): how much of the result is kept over a plain enlargement
     guest_key: str | None = field(default=None, repr=False)  # never in logs
 
 
@@ -155,8 +166,8 @@ def resolve_mode(mode: str, hw: Hardware) -> tuple[str, list[str]]:
 
     Raises UserError (a ValueError) for a mode the app doesn't know.
     """
-    if mode == PHOTOREAL:
-        ok, reason = photoreal_support(hw)
+    if mode in GENERATIVE:
+        ok, reason = (photoreal_support if mode == PHOTOREAL else natural_support)(hw)
         if not ok:
             return FALLBACK_MODE, [f"{reason}; used Faithful instead."]
         return mode, []
@@ -208,7 +219,7 @@ def upscale_image(
         mode_used, notes = VECTOR, [VECTOR_NOTE, *notes]
         progress(_ENGINE_END, "Adding the finishing touches")
         up = finish(src, up, strength=1.0, tone_lock=False, grain=GRAIN_LEVELS[opts.grain], in_place=True)
-    elif dst == src_size:
+    elif dst == src_size and opts.size != ENHANCE_PRESET:
         up, mode_used = src, ORIGINAL
         notes.append(f"This picture is already {PRESETS[opts.size]} or bigger, so it was kept at its original size.")
     else:
@@ -218,8 +229,8 @@ def upscale_image(
         _raise_if_cancelled(cancel)
         progress(_ENGINE_END, "Adding the finishing touches")
         up = _resize(up, dst)  # lets go of the engine's own-size picture before finishing
-        # Photo-real's "stay close to the original" is its detail strength.
-        strength = opts.resemblance if mode_used == PHOTOREAL else opts.strength
+        # "Stay close to the original" is Photo-real's and Natural's detail strength.
+        strength = opts.resemblance if mode_used in GENERATIVE else opts.strength
         up = finish(src, up, strength=strength, tone_lock=True, grain=GRAIN_LEVELS[opts.grain], in_place=True)
         alpha = None if image.alpha is None else _resize(image.alpha, dst)
     notes += format_notes
@@ -272,8 +283,8 @@ def upscale_array(
     """`rgb` enlarged to exactly `out_size` = (width, height) by one of UPSCALE_ROUTES.
 
     Only the engine part of upscale_image: no finishing, no saving, and no fallback, so a preview
-    always shows what really ran. Raises SeedVR2Unavailable when Photo-real can't run here, and
-    UserError (a ValueError) for an unknown route.
+    always shows what really ran. Raises SeedVR2Unavailable or NaturalUnavailable when Photo-real or
+    Natural can't run here, and UserError (a ValueError) for an unknown route.
     """
     mode, level = parse_route(route)
     if not 0 <= creativity <= 1:
@@ -284,6 +295,11 @@ def upscale_array(
         if not ok:
             raise SeedVR2Unavailable(f"{reason}.")
         up, _ = _run_photoreal(rgb, out_size, level, _softness(creativity), progress, cancel)
+    elif mode == NATURAL:
+        ok, reason = natural_support(detect_hardware())
+        if not ok:
+            raise NaturalUnavailable(f"{reason}.")
+        up, _ = _run_natural(rgb, out_size, level, creativity_level(creativity), progress, cancel)
     else:
         up, _ = _run_local(mode, rgb, out_size, lambda fraction, message: progress(0.0, message), progress, cancel)
     _raise_if_cancelled(cancel)
@@ -291,11 +307,11 @@ def upscale_array(
 
 
 def parse_route(route: str) -> tuple[str, str]:
-    """A route's mode and Photo-real level, e.g. "photoreal:rich" -> ("photoreal", "rich"); "photoreal"
-    alone means the default level, and other modes get the default level too (they ignore it).
+    """A route's mode and detail level, e.g. "photoreal:rich" -> ("photoreal", "rich"); "photoreal" or
+    "natural" alone means the default level, and other modes get the default level too (they ignore it).
     Raises UserError (a ValueError) for anything that isn't one of UPSCALE_ROUTES."""
     mode, _, level = route.partition(":") if isinstance(route, str) else ("", "", "")
-    if mode == PHOTOREAL and (level or DEFAULT_PHOTOREAL_LEVEL) in PHOTOREAL_LEVELS:
+    if mode in GENERATIVE and (level or DEFAULT_PHOTOREAL_LEVEL) in PHOTOREAL_LEVELS:
         return mode, level or DEFAULT_PHOTOREAL_LEVEL
     if route in LOCAL_MODES:
         return route, DEFAULT_PHOTOREAL_LEVEL
@@ -331,6 +347,15 @@ def _run_engine(
             log.warning("Photo-real couldn't run (%s); using Faithful", exc.reason, exc_info=True)
             notes.append(f"{exc.reason} Used Faithful instead.")
             mode = FALLBACK_MODE
+    elif mode == NATURAL:
+        try:
+            level = creativity_level(opts.creativity)
+            up, warning = _run_natural(src, dst, opts.photoreal_level, level, engine_progress, cancel)
+            return up, NATURAL, [warning] if warning else []
+        except NaturalUnavailable as exc:
+            log.warning("Natural couldn't run (%s); using Faithful", exc.reason, exc_info=True)
+            notes.append(f"{exc.reason} Used Faithful instead.")
+            mode = FALLBACK_MODE
 
     up, warning = _run_local(mode, src, dst, _span(progress, _OPENED_AT, _ENGINE_START), engine_progress, cancel)
     return up, mode, notes + ([warning] if warning else [])
@@ -356,6 +381,7 @@ def _run_photoreal(
         # SeedVR2 runs as a program of its own on NVIDIA, and needs the graphics memory this app's
         # Fast or Faithful model would otherwise go on holding.
         unload_model()
+    release_generative(keep=PHOTOREAL)
     src_size = (src.shape[1], src.shape[0])
     route = photoreal_route(src_size, dst, level)
     share = _first_pass_share(src_size, dst, PHOTOREAL, level) if route.fast_pass else 1.0
@@ -373,6 +399,58 @@ def _run_photoreal(
 
 def _softness(creativity: float) -> float:
     return SOFTNESS_PER_CREATIVITY * creativity
+
+
+def _run_natural(
+    src: np.ndarray,
+    dst: tuple[int, int],
+    level: str,
+    creativity: int,
+    progress: ProgressFn,
+    cancel: threading.Event,
+) -> tuple[np.ndarray, str | None]:
+    """Natural at the level's scale (1x for "Same size"), then the Fast model or (by the caller) a
+    plain resize: Photo-real's routes, with Kandinsky ImageSR 2.0 in place of SeedVR2.
+
+    `creativity` is the model's level, 0..8. Returns the enlarged pixels and the route's warning.
+    """
+    hardware = detect_hardware()
+    engine = get_natural_engine(hardware)
+    if engine is None:
+        raise NaturalUnavailable("Natural can't run on this computer.")
+    if hardware.device == "cuda":
+        unload_model()  # the transformer needs the graphics memory a Fast or Faithful model holds
+    release_generative(keep=NATURAL)
+    src_size = (src.shape[1], src.shape[0])
+    route = natural_route(src_size, dst, level)
+    share = _first_pass_share(src_size, dst, NATURAL, level) if route.fast_pass else 1.0
+    pixels = _resize(src, route.seedvr2_input)
+    up = engine.upscale(
+        pixels, route.seedvr2_scale, progress=_span(progress, 0.0, share), cancel=cancel, creativity=creativity
+    )
+    if not route.fast_pass:
+        return up, route.warning
+    _raise_if_cancelled(cancel)
+    return _second_pass(up, dst, _span(progress, share, 1.0), cancel), route.warning
+
+
+def release_generative(keep: str | None = None) -> None:
+    """Free Photo-real's or Natural's model (whichever isn't `keep`), so the two big models are never
+    in memory together: SeedVR2 holds about 5 GB and Kandinsky 4 to 8 GB. Each loads again in a few
+    seconds when it next runs. Never a reason for a picture to fail."""
+    hardware = detect_hardware()
+    engines = []
+    if keep != PHOTOREAL:
+        engines.append(get_seedvr2_engine(hardware))
+    if keep != NATURAL:
+        engines.append(get_natural_engine(hardware))
+    for engine in engines:
+        if engine is None:
+            continue
+        try:
+            engine.release()
+        except Exception:
+            log.warning("Couldn't free a model's memory", exc_info=True)
 
 
 def _run_local(
@@ -470,7 +548,10 @@ def _run_cloud(
 def cloud_scale(src: tuple[int, int], dst: tuple[int, int]) -> float:
     """The scale a cloud service is asked for to take a `src`-sized picture towards `dst`: all the way
     in one pass, or 4x when one pass isn't enough (the Fast model here does the rest). What the service
-    makes, and so charges for, follows from it (CloudProvider.price_usd)."""
+    makes, and so charges for, follows from it (CloudProvider.price_usd). "Same size" asks for 2x: the
+    services only enlarge, and the final resize brings it back down."""
+    if max(dst) <= max(src):
+        return 2.0
     if plan_passes(src, dst).passes <= 1:
         return max(dst) / max(src)
     return float(_CLOUD_FIRST_PASS_SCALE)
@@ -505,9 +586,7 @@ def _check_options(opts: ImageOptions) -> None:
     if opts.output_format not in SAVE_FORMATS:
         raise UserError(f"Unknown output format {opts.output_format!r}; use one of {', '.join(SAVE_FORMATS)}.")
     if opts.photoreal_level not in PHOTOREAL_LEVELS:
-        raise UserError(
-            f"Unknown Photo-real detail level {opts.photoreal_level!r}; use one of {', '.join(PHOTOREAL_LEVELS)}."
-        )
+        raise UserError(f"Unknown detail level {opts.photoreal_level!r}; use one of {', '.join(PHOTOREAL_LEVELS)}.")
     for label, value in (
         ("Detail strength", opts.strength),
         ("Creativity", opts.creativity),

@@ -7,6 +7,7 @@ Throwaway scripts used for the measurements in `docs/RESEARCH.md` (Apple M4, 16 
 - `tiled.py` — full tiled upscale to an exact long-edge size, with timing and peak memory.
 - `grid.py`, `crop.py` — side-by-side comparison images of several models.
 - `finish.py` — finishing-stage prototype: detail-strength blend, tone/colour lock, film grain.
+- `natural_quality.py` — quality check for Natural (Kandinsky ImageSR 2.0) and any of the app's routes: shrinks each sample, enlarges it again and scores PSNR, SSIM and CIEDE2000 against the original (docs/RESEARCH.md §10). Unlike the scripts above, it uses the app's own code.
 
 SHA-256 of the model files used:
 

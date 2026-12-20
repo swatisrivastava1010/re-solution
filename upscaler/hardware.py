@@ -18,6 +18,11 @@ log = logging.getLogger(__name__)
 
 PHOTOREAL_MIN_MAC_GB = 16
 PHOTOREAL_MIN_CUDA_GB = 12
+# Natural (Kandinsky ImageSR 2.0): a Mac under 24 GB runs its transformer in 8 bits (about 4 GB, plus
+# about 3 GB while a tile runs); a graphics card holds the release's 7.9 GB of BF16 weights plus a
+# 1,024 px tile's working memory (upstream measured 11.6–13.4 GB at its peak).
+NATURAL_MIN_MAC_GB = 16
+NATURAL_MIN_CUDA_GB = 16
 
 # The oldest NVIDIA cards the GPU build runs on: compute capability 7.5 (Turing: RTX 20 and GTX 16
 # series), or the oldest the installed PyTorch has code for, whichever is newer.
@@ -165,3 +170,16 @@ def photoreal_support(hw: Hardware) -> tuple[bool, str]:
             return True, ""
         return False, f"Photo-real needs a graphics card with {PHOTOREAL_MIN_CUDA_GB} GB of memory"
     return False, "Photo-real needs an Apple Silicon Mac or an NVIDIA graphics card"
+
+
+def natural_support(hw: Hardware) -> tuple[bool, str]:
+    """Whether Natural (Kandinsky ImageSR 2.0) can run here; the reason reads like photoreal_support's."""
+    if hw.device == "mps" and hw.apple_silicon:
+        if hw.memory_gb + _MEMORY_SLACK_GB >= NATURAL_MIN_MAC_GB:
+            return True, ""
+        return False, f"Natural needs {NATURAL_MIN_MAC_GB} GB of memory"
+    if hw.device == "cuda":
+        if hw.memory_gb + _MEMORY_SLACK_GB >= NATURAL_MIN_CUDA_GB:
+            return True, ""
+        return False, f"Natural needs a graphics card with {NATURAL_MIN_CUDA_GB} GB of memory"
+    return False, "Natural needs an Apple Silicon Mac or an NVIDIA graphics card"

@@ -1,7 +1,7 @@
 """Preview styles: one small crop through each style, so people can compare before choosing.
 
-Photo-real Balanced, Rich and Gentle, Faithful and Fast each enlarge the same 256 px crop 4x (to
-1024 px), the scale of a 2K picture going to 8K. The crop is the picture's most detailed spot,
+Photo-real Balanced, Rich and Gentle, Natural Balanced, Faithful and Fast each enlarge the same 256 px
+crop 4x (to 1024 px), the scale of a 2K picture going to 8K. The crop is the picture's most detailed spot,
 unless the person clicked somewhere. "Original (enlarged)" is that crop with a plain Lanczos
 enlargement, to compare against. Every style also gets the time the whole picture would take in
 it, at the size the person chose.
@@ -20,24 +20,28 @@ from PIL import Image
 
 from upscaler import sizing
 from upscaler.config import Cancelled, ProgressFn, UserError
-from upscaler.hardware import detect_hardware, photoreal_support
+from upscaler.hardware import detect_hardware, natural_support, photoreal_support
 from upscaler.imageio_utils import load_image
+from upscaler.kandinsky import NaturalUnavailable
 from upscaler.models import MODELS, ModelDownloadError
 from upscaler.seedvr2 import SeedVR2Unavailable
 from upscaler.tiling import BrokenOutput
 
 log = logging.getLogger(__name__)
 
-PREVIEW_ROUTES = ["photoreal:balanced", "photoreal:rich", "photoreal:gentle", "faithful", "fast"]
+PREVIEW_ROUTES = ["photoreal:balanced", "photoreal:rich", "photoreal:gentle", "natural:balanced", "faithful", "fast"]
 ORIGINAL = "original"  # the route name of the plain enlargement
 PREVIEW_SIZE = 256  # px of the picture
 PREVIEW_SCALE = 4
 
 _PHOTOREAL = "photoreal"
+_NATURAL = "natural"
+_GENERATIVE = {_PHOTOREAL: photoreal_support, _NATURAL: natural_support}  # mode -> whether it runs here
 _LEVEL_NAMES = {"balanced": "Balanced", "rich": "Rich", "gentle": "Gentle"}
 LABELS = {
     ORIGINAL: "Original (enlarged)",
     **{f"{_PHOTOREAL}:{level}": f"Photo-real · {name}" for level, name in _LEVEL_NAMES.items()},
+    **{f"{_NATURAL}:{level}": f"Natural · {name}" for level, name in _LEVEL_NAMES.items()},
     **{mode: MODELS[mode].label for mode in ("faithful", "faithful_sharp", "fast", "illustration")},
 }
 
@@ -164,7 +168,7 @@ def run_preview(
                 out_size,
                 progress=report,
                 cancel=cancel,
-                creativity=creativity if route.startswith(_PHOTOREAL) else 0.0,
+                creativity=creativity if _split(route)[0] in _GENERATIVE else 0.0,
             )
         except Cancelled:
             raise
@@ -181,12 +185,16 @@ def run_preview(
 
 def _check_routes(routes: list[str] | None, hardware) -> list[str]:
     if routes is None:
-        can_photoreal, _ = photoreal_support(hardware)
-        return [route for route in PREVIEW_ROUTES if can_photoreal or not route.startswith(_PHOTOREAL)]
+        return [route for route in PREVIEW_ROUTES if _runs_here(_split(route)[0], hardware)]
     unknown = [route for route in routes if route not in LABELS or route == ORIGINAL]
     if unknown:
         raise UserError(f"These styles can't be previewed: {', '.join(map(str, unknown))}.")
     return list(dict.fromkeys(routes))  # each style once, in the order asked
+
+
+def _runs_here(mode: str, hardware) -> bool:
+    """False only for Photo-real or Natural on a computer that can't run it."""
+    return mode not in _GENERATIVE or _GENERATIVE[mode](hardware)[0]
 
 
 def _split(route: str) -> tuple[str, str]:
@@ -195,11 +203,11 @@ def _split(route: str) -> tuple[str, str]:
 
 
 def _full_seconds(width: int, height: int, size: str, route: str, hardware) -> float | None:
-    """sizing.estimate's time for the whole picture in this style, at `size`; None for Photo-real
-    where it can't run, because sizing.estimate would time Faithful, its stand-in, instead."""
+    """sizing.estimate's time for the whole picture in this style, at `size`; None for Photo-real or
+    Natural where it can't run, because sizing.estimate would time Faithful, its stand-in, instead."""
     mode, level = _split(route)
     seconds = sizing.estimate(width, height, size, mode, _ESTIMATE_FORMAT, hardware, level=level)["seconds"]
-    return None if mode == _PHOTOREAL and not photoreal_support(hardware)[0] else seconds
+    return seconds if _runs_here(mode, hardware) else None
 
 
 def _crop_seconds(src: tuple[int, int], dst: tuple[int, int], route: str, hardware) -> float:
@@ -210,7 +218,7 @@ def _crop_seconds(src: tuple[int, int], dst: tuple[int, int], route: str, hardwa
 
 def _friendly(exc: Exception) -> str:
     """What a style's card says when it failed: only messages written for people are shown as they are."""
-    if isinstance(exc, SeedVR2Unavailable):
+    if isinstance(exc, (SeedVR2Unavailable, NaturalUnavailable)):
         return exc.reason
     if isinstance(exc, ModelDownloadError):
         return str(exc)

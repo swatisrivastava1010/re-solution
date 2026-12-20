@@ -1,7 +1,7 @@
 /* Re:Solution web UI: the "Earth & Light" look (docs/DESIGN.md, "Visual identity").
    Cream pages, Mother Earth brown for words and the main buttons, honey for "Recommended",
    progress and the focus ring, and Walking Vinnie for chosen chips. Each kind of work has its own
-   colour, always shown with its icon and a word: Photo-real plum wine, Faithful pine, Fast honey jar,
+   colour, always shown with its icon and a word: Photo-real plum wine, Natural olive leaf, Faithful pine, Fast honey jar,
    Illustration rose clay, Cloud lake, Video dusk. Job states: stone waiting, lake working, moss done,
    brick problem.
    Headlines use Noto Serif and everything else Inter (both SIL Open Font License 1.1). Both live in
@@ -56,6 +56,8 @@
   /* Kinds of work and the waiting state: the colour (rings, ticks, icons, words) and its tint (backgrounds). */
   --photoreal: #6B4C7A; /* plum wine */
   --photoreal-tint: #ECE3EF;
+  --natural: #5A6A12; /* olive leaf */
+  --natural-tint: #EDF0D5;
   --faithful: #2F6B5E; /* pine */
   --faithful-tint: #DDEBE5;
   --fast: #8A5A12; /* honey jar */
@@ -148,6 +150,8 @@
 
     --photoreal: #D2B3DF;
     --photoreal-tint: #3A2C40;
+    --natural: #CDD98A;
+    --natural-tint: #2D3316;
     --faithful: #93CDBC;
     --faithful-tint: #1E3A33;
     --fast: #F2C66D;
@@ -196,6 +200,8 @@
 
   --photoreal: #D2B3DF;
   --photoreal-tint: #3A2C40;
+  --natural: #CDD98A;
+  --natural-tint: #2D3316;
   --faithful: #93CDBC;
   --faithful-tint: #1E3A33;
   --fast: #F2C66D;
@@ -848,6 +854,8 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, .job-name[tabindex="-1"]:focus
 .mode-featured .mode-icon .icon { width: 25px; height: 25px; }
 .mode-featured .mode-name { font-size: var(--text-l); font-family: var(--font-head); }
 .mode-featured .mode-desc { font-size: var(--text-m); }
+/* Natural, Photo-real's sibling: the whole row, at the usual size. */
+.mode-wide { grid-column: 1 / -1; }
 
 .badge {
   display: inline-flex;
@@ -1992,6 +2000,7 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, .job-name[tabindex="-1"]:focus
 /* ---------- Kinds of work: one colour each, always with an icon and a word ---------- */
 
 [data-theme="photoreal"] { --m: var(--photoreal); --m-tint: var(--photoreal-tint); }
+[data-theme="natural"] { --m: var(--natural); --m-tint: var(--natural-tint); }
 [data-theme="faithful"] { --m: var(--faithful); --m-tint: var(--faithful-tint); }
 [data-theme="fast"] { --m: var(--fast); --m-tint: var(--fast-tint); }
 [data-theme="illustration"] { --m: var(--illustration); --m-tint: var(--illustration-tint); }

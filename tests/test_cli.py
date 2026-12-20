@@ -569,6 +569,43 @@ def test_image_missing_file_or_bad_mode(env, capsys):
     assert env.calls == []
 
 
+def test_image_natural_with_creativity_and_same_size(env, monkeypatch):
+    from upscaler import kandinsky
+
+    monkeypatch.setattr(kandinsky, "get_natural_engine", lambda hw: FakeEngine())
+    args = ["image", str(picture(env.tmp, "a.png")), "--mode", "natural", "--level", "gentle"]
+    assert cli.run([*args, "--creativity", "50", "--size", "1x"]) == 0
+    opts = env.calls[0].opts
+    assert (opts.mode, opts.photoreal_level, opts.creativity, opts.size) == ("natural", "gentle", 0.5, "1x")
+
+
+def test_image_downloads_natural_first(env, monkeypatch, capsys):
+    from upscaler import kandinsky
+
+    natural = FakeEngine(downloaded=False)
+    monkeypatch.setattr(kandinsky, "get_natural_engine", lambda hw: natural)
+    assert cli.run(["image", str(picture(env.tmp, "a.png")), "--mode", "natural"]) == 0
+    assert natural.events == ["download"] and env.engine.events == ["upscale"]
+    assert "Natural needs a one-time 8 GB download" in capsys.readouterr().out
+
+
+def test_image_json_prints_one_line_per_picture(env, capsys):
+    files = [str(picture(env.tmp, "broken.png")), str(picture(env.tmp, "good.png"))]
+    assert cli.run(["image", *files, "--mode", "fast", "--json"]) == 1
+    captured = capsys.readouterr()
+    lines = [json.loads(line) for line in captured.out.splitlines()]
+    assert lines[0] == {"input": files[0], "error": "broken.png couldn't be opened as a picture."}
+    assert lines[1]["input"] == files[1] and lines[1]["mode_used"] == "fast"
+    assert lines[1]["output"].endswith("good-8K-fast.jpg") and (lines[1]["width"], lines[1]["height"]) == (8192, 6156)
+    assert lines[1]["notes"] == ["A note."]
+    assert "Upscaling" not in captured.out  # progress goes to stderr, so scripts read clean JSON
+
+
+def test_image_json_reports_a_missing_file_as_json(env, capsys):
+    assert cli.run(["image", str(env.tmp / "nope.png"), "--json"]) == 2
+    assert json.loads(capsys.readouterr().out)["error"].startswith("Can't find")
+
+
 # --- video ------------------------------------------------------------------------------
 
 

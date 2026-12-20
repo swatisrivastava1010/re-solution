@@ -79,13 +79,28 @@ def build_parser() -> argparse.ArgumentParser:
     image_parser.add_argument("files", nargs="+", help="pictures to upscale")
     image_parser.add_argument(
         "--mode",
-        help="photoreal (the default), faithful, faithful_sharp, fast, illustration, or cloud:<service>:<model>",
+        help=(
+            "photoreal (the default), natural, faithful, faithful_sharp, fast, illustration, or "
+            "cloud:<service>:<model>"
+        ),
     )
     image_parser.add_argument(
         "--level",
         choices=PHOTOREAL_LEVELS,
         default=DEFAULT_PHOTOREAL_LEVEL,
-        help="Photo-real detail: balanced (the default), rich (the most new detail, slowest) or gentle (the softest)",
+        help=(
+            "Photo-real and Natural detail: balanced (the default), rich (the most new detail, slowest) or "
+            "gentle (the softest)"
+        ),
+    )
+    image_parser.add_argument(
+        "--creativity",
+        type=_percent,
+        default=0,
+        help=(
+            "how much new detail Photo-real or Natural may invent, in percent (default 0; Natural moves "
+            "in 9 steps, 50 is its own default); keep it low for faces, logos and text"
+        ),
     )
     image_parser.add_argument("--size", choices=list(PRESETS), default="8k", help="output size (default 8k)")
     image_parser.add_argument("--out", help="folder for the results (default: Pictures/Upscaled)")
@@ -99,6 +114,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     image_parser.add_argument("--strength", type=_percent, default=100, help="detail strength in percent (default 100)")
     image_parser.add_argument("--grain", choices=GRAIN_CHOICES, help="film grain (default: as in Settings)")
+    image_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="print one line of JSON per picture instead of words, for scripts (progress goes to stderr)",
+    )
 
     video_parser = commands.add_parser("video", help="upscale a video to 4K")
     video_parser.add_argument("file", help="video to upscale")
@@ -379,34 +399,37 @@ def _open_when_ready(server: Any, url: str) -> None:
 
 def image_command(args: argparse.Namespace) -> int:
     from upscaler.hardware import detect_hardware
-    from upscaler.pipeline_image import PHOTOREAL, ImageOptions, resolve_mode, upscale_image
+    from upscaler.pipeline_image import NATURAL, PHOTOREAL, ImageOptions, resolve_mode, upscale_image
 
+    as_json = getattr(args, "json", False)
+    say = _json_line if as_json else print
     files = [Path(name).expanduser() for name in args.files]
     if missing := [path for path in files if not path.is_file()]:
-        print(f"Can't find {missing[0]}")
+        say({"input": str(missing[0]), "error": f"Can't find {missing[0]}"} if as_json else f"Can't find {missing[0]}")
         return 2
     settings = load_settings()
     options = ImageOptions(
         mode=args.mode or settings.default_image_mode,
         size=args.size,
-        # --strength is the detail strength in every mode: Photo-real uses `resemblance` for it, the
-        # others (and a Photo-real picture that falls back to Faithful) use `strength`.
+        # --strength is the detail strength in every mode: Photo-real and Natural use `resemblance` for it,
+        # the others (and a picture that falls back to Faithful) use `strength`.
         strength=args.strength / 100,
         resemblance=args.strength / 100,
         grain=args.grain or settings.grain,
         output_format=args.format or settings.output_format,
         dpi=args.dpi,
         photoreal_level=args.level,
+        creativity=getattr(args, "creativity", 0) / 100,
     )
     try:
         mode, _ = resolve_mode(options.mode, detect_hardware())
     except ValueError as exc:
-        print(exc)
+        say({"error": str(exc)} if as_json else exc)
         return 2
     out_dir = Path(args.out).expanduser() if args.out else config.host_outputs_dir()
 
     def upscale_one(path: Path, label: str) -> bool:
-        progress = ProgressLine(label)
+        progress = ProgressLine(label, sys.stderr if as_json else None)
         try:
             result = run_cancellable(
                 lambda cancel: upscale_image(path, options, out_dir, progress=progress, cancel=cancel)
@@ -416,9 +439,29 @@ def image_command(args: argparse.Namespace) -> int:
             raise
         except Exception as exc:  # reported, and the rest of the pictures still run
             progress.end()
-            print(f"{path.name} wasn't upscaled: {_explain(exc)}")
+            if as_json:
+                say({"input": str(path), "error": _explain(exc)})
+            else:
+                print(f"{path.name} wasn't upscaled: {_explain(exc)}")
             return False
         progress.end()
+        if as_json:
+            say(
+                {
+                    "input": str(path),
+                    "output": str(result.output_path),
+                    "width": result.width,
+                    "height": result.height,
+                    "source_width": result.source_width,
+                    "source_height": result.source_height,
+                    "mode_used": result.mode_used,
+                    "seconds": round(result.seconds, 1),
+                    "dpi": result.dpi,
+                    "file_bytes": result.file_bytes,
+                    "notes": list(result.notes),
+                }
+            )
+            return True
         print(
             f"Saved {result.output_path} ({result.width} × {result.height}, {result.mode_used}, {_duration(result.seconds)})"
         )
@@ -428,8 +471,8 @@ def image_command(args: argparse.Namespace) -> int:
 
     try:
         # Vector pictures are drawn at full size without any AI, so they never need the download.
-        needs_photoreal = mode == PHOTOREAL and any(path.suffix.lower() not in _VECTOR_SUFFIXES for path in files)
-        if needs_photoreal and not _prepare_photoreal():
+        needs_model = mode in (PHOTOREAL, NATURAL) and any(path.suffix.lower() not in _VECTOR_SUFFIXES for path in files)
+        if needs_model and not (_prepare_photoreal() if mode == PHOTOREAL else _prepare_natural(as_json)):
             return 1
         with KeepAwake():
             done = [upscale_one(path, _label(path, n, len(files))) for n, path in enumerate(files, 1)]
@@ -441,6 +484,39 @@ def image_command(args: argparse.Namespace) -> int:
 
 def _label(path: Path, n: int, total: int) -> str:
     return path.name if total == 1 else f"[{n}/{total}] {path.name}"
+
+
+def _json_line(item: dict) -> None:
+    print(json.dumps(item, ensure_ascii=False), flush=True)
+
+
+def _prepare_natural(quiet: bool = False) -> bool:
+    """Download Natural the first time it's used. False if the download failed."""
+    from upscaler.hardware import detect_hardware
+    from upscaler.kandinsky import get_natural_engine
+    from upscaler.kandinsky.base import DOWNLOAD_BYTES
+
+    engine = get_natural_engine(detect_hardware())
+    if engine is None or engine.weights_present():
+        return True
+    stream = sys.stderr if quiet else sys.stdout
+    print(
+        f"Natural needs a one-time {DOWNLOAD_BYTES / 1e9:.0f} GB download (about 10 minutes on fast Wi-Fi). "
+        "Downloading it now.",
+        file=stream,
+    )
+    progress = ProgressLine("Natural", stream)
+    try:
+        run_cancellable(lambda cancel: engine.download_weights(progress, cancel))
+    except Cancelled:
+        progress.end()
+        raise
+    except Exception as exc:  # reported in plain words
+        progress.end()
+        print(f"The Natural download didn't finish. {_explain(exc)}", file=stream)
+        return False
+    progress.end()
+    return True
 
 
 def _prepare_photoreal() -> bool:

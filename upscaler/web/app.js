@@ -16,7 +16,7 @@
     videoMode: 'fast',
     strength: 100,
     creativity: 0,
-    stayClose: 0, // 0% = Photo-real's full result (resemblance 1.0)
+    stayClose: 0, // 0% = Photo-real's (or Natural's) full result (resemblance 1.0)
     grain: 'off',
     format: 'jpeg',
     dpi: 300,
@@ -31,8 +31,10 @@
   const INSPECT_AT_ONCE = 3; // pictures checked at the same time (DESIGN "Calm uploads")
   const ESTIMATES_AT_ONCE = 4;
   const TRAY_PAGE = 48; // pictures drawn at a time in the tray; "Show 48 more" adds the next ones
-  const TRAY_FILTERS = ['all', 'attention', 'photoreal', 'faithful', 'people'];
-  const FILTER_LABELS = { all: 'All', attention: 'Needs attention', photoreal: 'Photo-real', faithful: 'Faithful', people: 'Has people' };
+  const TRAY_FILTERS = ['all', 'attention', 'photoreal', 'natural', 'faithful', 'people'];
+  const FILTER_LABELS = {
+    all: 'All', attention: 'Needs attention', photoreal: 'Photo-real', natural: 'Natural', faithful: 'Faithful', people: 'Has people',
+  };
   const PEOPLE_WORDS = /\b(faces?|people|person|portraits?)\b/i;
   const STEPS_KEY = 'resolution.steps'; // which steps this browser folded
   const TRAY_KEY = 'resolution.tray'; // grid or list, and whether the tray is folded to a strip
@@ -54,13 +56,17 @@
   const VIDEO_LONG_EDGE = 3840;
   const MORE_MODES = new Set(['faithful_sharp']);
   const LEVEL_IDS = ['balanced', 'rich', 'gentle'];
+  // Photo-real (SeedVR2) and Natural (Kandinsky ImageSR 2.0): the qualities with detail levels, Creativity
+  // and "Stay close to the original". They share those controls (pipeline_image.GENERATIVE).
+  const GENERATIVE_MODES = ['photoreal', 'natural'];
+  const ENHANCE_SIZE = '1x'; // "Same size, cleaned up": the picture keeps its size, and the AI still runs
   const GRAINS = ['off', 'subtle', 'medium'];
   const DPI_CHOICES = [72, 150, 300, 600];
   const NO_CHANGE_LABEL = 'No change needed';
   const VECTOR = 'vector'; // an SVG drawn straight at the new size (pipeline_image), so no AI pass
   const VECTOR_LABEL = 'Drawn directly (vector)';
   const VECTOR_NOTE = "It's a vector drawing, so it's drawn sharp at the new size. No AI is needed.";
-  const DEFAULT_PREVIEW_ROUTES = ['photoreal:balanced', 'photoreal:rich', 'photoreal:gentle', 'faithful', 'fast'];
+  const DEFAULT_PREVIEW_ROUTES = ['photoreal:balanced', 'photoreal:rich', 'photoreal:gentle', 'natural:balanced', 'faithful', 'fast'];
   const PREVIEW_EXTRA_MODES = ['faithful_sharp', 'illustration']; // also previewable when a picture is suggested or set to one
 
   const DEFAULT_FORMATS = [
@@ -119,6 +125,26 @@
     },
   ];
 
+  // Natural's levels when the server doesn't list them: the same routes as Photo-real's, with
+  // Kandinsky ImageSR 2.0's own 2x and 4x (server.NATURAL_LEVEL_TEXT).
+  const NATURAL_LEVELS = [
+    {
+      id: 'balanced', label: 'Balanced',
+      description: 'Natural 2× with crisp texture, then the Fast model to full size. Right for most pictures.',
+      eta_hint: 'About 6 minutes per picture',
+    },
+    {
+      id: 'rich', label: 'Rich',
+      description: 'Natural 4×: the most rebuilt detail, for small sources and big prints.',
+      eta_hint: 'About 26 minutes per picture',
+    },
+    {
+      id: 'gentle', label: 'Gentle',
+      description: 'Natural 2×, then a plain resize: the softest and most true to the original.',
+      eta_hint: 'About 6 minutes per picture',
+    },
+  ];
+
   const enc = encodeURIComponent;
   const API = {
     status: '/api/status',
@@ -152,6 +178,7 @@
     zip: (id) => `/api/jobs/${enc(id)}/zip`,
     events: '/api/events',
     photorealDownload: '/api/photoreal/download',
+    naturalDownload: '/api/natural/download',
     guide: (id) => `/api/providers/${enc(id)}/guide`,
     providerKey: (id) => `/api/providers/${enc(id)}/key`,
     sessionKey: (id) => `/api/providers/${enc(id)}/session-key`,
@@ -170,6 +197,7 @@
 
   const ICONS = {
     photoreal: 'sparkle',
+    natural: 'leaf',
     faithful: 'shield-check',
     faithful_sharp: 'shield-check',
     fast: 'bolt',
@@ -212,6 +240,7 @@
     '8k_tv': 'Fits an 8K TV screen (7,680 by 4,320) without cropping.',
     '16k': 'The long side becomes 16,384 pixels, for huge prints. On a screen it looks the same as 8K, and files are very large.',
     '16k_tv': 'Fits a 16K screen (15,360 by 8,640) without cropping. Files are very large.',
+    '1x': 'Keeps the size and cleans up noise, compression blocks and softness. Natural has a step made just for this; the other qualities enlarge and come back down.',
     '2x': 'Twice as wide and twice as tall.',
     '3x': 'Three times as wide and three times as tall.',
     '4x': 'Four times as wide and four times as tall.',
@@ -220,6 +249,10 @@
   const COPY = {
     photorealWarning: 'Photo-real invents fine detail. Check faces, logos and text, or switch to Faithful.',
     photorealFirstRun: 'The first time, it needs a one-time 7 GB download.',
+    naturalWarning: 'Natural rebuilds fine detail. Check faces, logos and text, or keep Creativity at 0%.',
+    naturalFirstRun: 'The first time, it needs a one-time {gb} GB download.',
+    photorealCreativity: 'Higher lets Photo-real invent more new detail. Keep it low for faces, logos and text.',
+    naturalCreativity: "Higher lets Natural rebuild more texture: 0% keeps shapes and lettering strict, 50% is the model's own balance and 100% reimagines the most. Keep it low for faces, logos and text.",
     videoBestWarning: 'Very slow. Even a short clip can take many hours.',
     cantReach: "Can't reach Re:Solution. Check that it's still running on the main computer, then try again.",
     offline: "Can't reach Re:Solution right now. Check that it's still running on the main computer.",
@@ -462,6 +495,8 @@
   }
 
   const isCloudId = (id) => typeof id === 'string' && id.startsWith('cloud:');
+  /** Photo-real or Natural: a quality with detail levels, Creativity and "Stay close to the original". */
+  const isGenerative = (id) => GENERATIVE_MODES.includes(id);
   const KEY_CHECK_PATH = /^\/api\/providers\/[^/]+\/(key|session-key)$/;
 
   /** The colour family for a kind of work, used with [data-theme]. */
@@ -470,6 +505,7 @@
     if (typeof id !== 'string') return 'neutral';
     if (isCloudId(id) || id.startsWith('cloud-')) return 'cloud';
     if (id === 'photoreal' || id.startsWith('photoreal:')) return 'photoreal';
+    if (id === 'natural' || id.startsWith('natural:')) return 'natural';
     if (id === 'faithful' || id === 'faithful_sharp') return 'faithful';
     if (id === 'fast' || id === 'illustration') return id;
     return 'neutral';
@@ -482,11 +518,16 @@
     return ICONS[id] || ICONS[theme];
   }
 
+  /** A generative quality's detail levels (Photo-real's or Natural's): from the server, or the agreed defaults. */
+  function levelsFor(mode, status) {
+    const found = ((status && status.image_modes) || []).find((m) => m.id === mode);
+    if (found && Array.isArray(found.levels) && found.levels.length) return found.levels;
+    return mode === 'natural' ? NATURAL_LEVELS : PHOTOREAL_LEVELS;
+  }
+
   /** Photo-real's detail levels: from the server, or the agreed defaults. */
   function photorealLevels(status) {
-    const photoreal = ((status && status.image_modes) || []).find((m) => m.id === 'photoreal');
-    if (photoreal && Array.isArray(photoreal.levels) && photoreal.levels.length) return photoreal.levels;
-    return PHOTOREAL_LEVELS;
+    return levelsFor('photoreal', status);
   }
 
   /** A mode's name for people, e.g. "Photo-real · Rich"; "No change needed" when a picture was already big enough,
@@ -512,9 +553,10 @@
       const model = provider && (provider.models || []).find((m) => m.id === modelId);
       label = model ? `${provider.name} ${model.label}` : `Cloud (${providerName(providerId)})`;
     } else if (id === 'photoreal') label = 'Photo-real';
+    else if (id === 'natural') label = 'Natural';
     else label = id;
-    if (id === 'photoreal' && level) {
-      const found = photorealLevels(s).find((l) => l.id === level);
+    if (isGenerative(id) && level) {
+      const found = levelsFor(id, s).find((l) => l.id === level);
       if (found) label = `${label} · ${found.label}`;
     }
     return label;
@@ -542,16 +584,16 @@
       mode = batch.mode;
       source = 'default';
     }
-    if (mode !== 'photoreal') level = null;
+    if (!isGenerative(mode)) level = null;
     else if (!(source === 'chosen' && level) && (batch.levelExplicit || !level)) level = batch.level;
     return { mode, level, source };
   }
 
-  /** "photoreal:rich" -> {mode: "photoreal", level: "rich"}; the original crop isn't a choice. */
+  /** "photoreal:rich" -> {mode: "photoreal", level: "rich"} (Natural's too); the original crop isn't a choice. */
   function routeChoice(route) {
     if (!route || route === 'original') return null;
     const [mode, level] = String(route).split(':');
-    return { mode, level: mode === 'photoreal' ? (level || DEFAULTS.photorealLevel) : null };
+    return { mode, level: isGenerative(mode) ? (level || DEFAULTS.photorealLevel) : null };
   }
 
   function routeLabel(route, status) {
@@ -560,10 +602,15 @@
     return modeLabelFor(choice.mode, 'image', status, choice.level) || route;
   }
 
-  /** The styles Preview styles makes: the usual five (without Photo-real when this computer can't run it),
-      then a picture's suggested or chosen style when it isn't one of them, such as Illustration. */
-  function previewRoutes(photorealOk, extraModes, selectable) {
-    const routes = DEFAULT_PREVIEW_ROUTES.filter((route) => photorealOk || !route.startsWith('photoreal'));
+  /** The styles Preview styles makes: the usual ones (without Photo-real, or Natural, when this computer
+      can't run it or hasn't downloaded it), then a picture's suggested or chosen style when it isn't one of
+      them, such as Illustration. */
+  function previewRoutes(photorealOk, extraModes, selectable, naturalOk = false) {
+    const routes = DEFAULT_PREVIEW_ROUTES.filter((route) => {
+      if (route.startsWith('photoreal')) return photorealOk;
+      if (route.startsWith('natural')) return naturalOk;
+      return true;
+    });
     for (const mode of extraModes || []) {
       if (!PREVIEW_EXTRA_MODES.includes(mode) || routes.includes(mode)) continue;
       if (selectable && !selectable.includes(mode)) continue;
@@ -603,7 +650,7 @@
     const modes = (s.image_modes || []).filter((m) => m.available !== false).map((m) => m.id);
     if (modes.includes(preset.mode)) {
       out.mode = preset.mode;
-      out.level = preset.mode === 'photoreal' && LEVEL_IDS.includes(preset.photoreal_level) ? preset.photoreal_level : null;
+      out.level = isGenerative(preset.mode) && LEVEL_IDS.includes(preset.photoreal_level) ? preset.photoreal_level : null;
     }
     if ((s.formats || DEFAULT_FORMATS).some((f) => f.id === preset.output_format)) out.format = preset.output_format;
     if ((s.dpi_choices || DPI_CHOICES).includes(preset.dpi)) out.dpi = preset.dpi;
@@ -615,7 +662,7 @@
   function groupBySettings(choices) {
     const groups = [];
     for (const choice of choices) {
-      const level = choice.mode === 'photoreal' ? (choice.level || null) : null;
+      const level = isGenerative(choice.mode) ? (choice.level || null) : null;
       let group = groups.find((g) => g.mode === choice.mode && g.level === level);
       if (!group) {
         group = { mode: choice.mode, level, ids: [] };
@@ -664,18 +711,18 @@
     return [clampTo(Math.round(cx - w / 2), srcW - w), clampTo(Math.round(cy - h / 2), srcH - h), w, h];
   }
 
-  /** The options sent for one group of pictures. Photo-real uses its own creative controls. */
+  /** The options sent for one group of pictures. Photo-real and Natural use their own creative controls. */
   function imageOptionsFor(batch, choice) {
-    const photoreal = choice.mode === 'photoreal';
+    const generative = isGenerative(choice.mode);
     // "Stay close to the original" blends back toward the plain enlargement: resemblance 1.0 is
-    // Photo-real's full result, 0 the enlargement (DESIGN: the blend between the two).
-    const resemblance = photoreal ? round2(1 - batch.stayClose / 100) : 1;
+    // Photo-real's (or Natural's) full result, 0 the enlargement (DESIGN: the blend between the two).
+    const resemblance = generative ? round2(1 - batch.stayClose / 100) : 1;
     return {
       mode: choice.mode,
       photoreal_level: choice.level || batch.level,
       size: batch.size,
-      strength: photoreal ? resemblance : round2(batch.strength / 100),
-      creativity: photoreal ? round2(batch.creativity / 100) : 0,
+      strength: generative ? resemblance : round2(batch.strength / 100),
+      creativity: generative ? round2(batch.creativity / 100) : 0,
       resemblance,
       grain: batch.grain,
       output_format: batch.format,
@@ -940,6 +987,7 @@
     switch (filter) {
       case 'attention': return needsAttention(item);
       case 'photoreal': return usable && Boolean(choice) && choice.mode === 'photoreal';
+      case 'natural': return usable && Boolean(choice) && choice.mode === 'natural';
       case 'faithful': return usable && Boolean(choice) && (choice.mode === 'faithful' || choice.mode === 'faithful_sharp');
       case 'people': return hasPeople(item);
       default: return true;
@@ -1310,7 +1358,8 @@
       DEFAULTS, DEFAULT_PREVIEW_ROUTES, targetSize, videoOutputSize, formatEta, formatApproxTime, formatDuration,
       formatBytes, formatFileSize, splitSizeLabel, printSize, formatPrint, localEstimate, estimateFormat,
       savedFormat, withAlpha, mergeWarnings, formatLimit, formatAllowed, fitFormat, modeTheme, modeIcon,
-      photorealLevels, modeLabelFor, choiceFor, routeChoice, routeLabel, previewRoutes, previewResults,
+      photorealLevels, levelsFor, isGenerative, GENERATIVE_MODES, ENHANCE_SIZE, SIZE_HINTS,
+      modeLabelFor, choiceFor, routeChoice, routeLabel, previewRoutes, previewResults,
       missingEndpoint, presetChoices, groupBySettings, regionAt, imageOptionsFor, batchSummary, acceptAttribute,
       fileKind, pickDefaultMode, defaultModeChoices, asksForPassword, mergeJob, preferredCloudMode, jobEtaText,
       dropzoneCopy, offerVideoPreview, formatChoices, choicesAfterSending, themeFrom, nextTheme, themeLabel,
@@ -1385,8 +1434,9 @@
     video: null,
     videoMode: DEFAULTS.videoMode,
     uploading: null,
-    autostartPhotoreal: false,
-    downloadJobId: null,
+    autostart: null, // 'photoreal' or 'natural': the model whose download starts the photos when it's done
+    dialogModel: 'photoreal', // the model the first-run download window is about
+    downloadJobIds: { photoreal: null, natural: null }, // the download each model's window and notes follow
     guides: new Map(),
     signatures: new Map(),
     events: null,
@@ -1783,6 +1833,7 @@
       presetRow: '#preset-row', presetChips: '#preset-chips', presetHint: '#preset-hint',
       sizeChips: '#size-chips', sizeHint: '#size-hint', photoModes: '#photo-modes',
       prPanel: '#photoreal-panel', levelOptions: '#level-options', levelMixed: '#level-mixed', modeMixed: '#mode-mixed',
+      levelLabel: '#level-label', creativityHelp: '#creativity-help', stayCloseHelp: '#stay-close-help',
       creativity: '#creativity', creativityValue: '#creativity-value', stayClose: '#stay-close', stayCloseValue: '#stay-close-value',
       moreModes: '#more-modes', photoModesMore: '#photo-modes-more', cloudWrap: '#cloud-modes-wrap',
       photoModesCloud: '#photo-modes-cloud', unlock: '#unlock-cloud', unlockTitle: '#unlock-title',
@@ -1805,6 +1856,7 @@
       defaultsFeedback: '#defaults-feedback', aboutMachine: '#about-machine', aboutVersion: '#about-version',
       aboutSamples: '#about-samples', sampleCredits: '#sample-credits',
       prDialog: '#photoreal-dialog', prDownload: '#pr-download', prProgress: '#pr-progress', prMessage: '#pr-message',
+      prArt: '#pr-art', prTitle: '#pr-title', prAskLede: '#pr-ask-lede', prProgressLede: '#pr-progress-lede',
       prEta: '#pr-eta', prCancel: '#pr-cancel', prRetry: '#pr-retry', prErrorText: '#pr-error-text',
       wizardDialog: '#wizard-dialog', stylesDialog: '#styles-dialog', dropOverlay: '#drop-overlay',
       shareDialog: '#share-dialog', shareSwitch: '#share-switch', shareSwitchRow: '#share-switch-row',
@@ -1857,11 +1909,11 @@
     applyStatus(status);
   }
 
-  /** Photo-real is selectable whenever this computer can run it; the download happens on first use. */
+  /** Photo-real and Natural are selectable whenever this computer can run them; each downloads on first use. */
   function normaliseStatus(status) {
-    const photoreal = status.photoreal;
-    if (!photoreal || !Array.isArray(status.image_modes)) return status;
-    const imageModes = status.image_modes.map((m) => (m.id === 'photoreal' ? { ...m, available: photoreal.supported !== false } : m));
+    if (!Array.isArray(status.image_modes) || !GENERATIVE_MODES.some((id) => status[id])) return status;
+    const imageModes = status.image_modes.map((m) => (isGenerative(m.id) && status[m.id]
+      ? { ...m, available: status[m.id].supported !== false } : m));
     return { ...status, image_modes: imageModes };
   }
 
@@ -2120,7 +2172,7 @@
       state.photo.levelExplicit = true;
       state.photo.preset = null;
       for (const photo of state.photos) {
-        if (photo.choice && photo.choice.mode === 'photoreal') photo.choice = { ...photo.choice, level: event.target.value };
+        if (photo.choice && isGenerative(photo.choice.mode)) photo.choice = { ...photo.choice, level: event.target.value };
       }
       renderPresets();
       renderPhotoModes();
@@ -2480,14 +2532,20 @@
     return modes.size === 1 ? modes.values().next().value : null;
   }
 
-  function photorealInUse() {
+  /** Whether any picture (or, with none yet, the batch's quality) uses `mode`. */
+  function modeInUse(mode) {
     const photos = sendablePhotos();
-    if (!photos.length) return state.photo.mode === 'photoreal';
-    return photos.some((p) => itemChoice(p).mode === 'photoreal');
+    if (!photos.length) return state.photo.mode === mode;
+    return photos.some((p) => itemChoice(p).mode === mode);
+  }
+
+  /** Photo-real and Natural, as far as the pictures use them, in that order. */
+  function generativeInUse() {
+    return GENERATIVE_MODES.filter(modeInUse);
   }
 
   function checkedLevel() {
-    const levels = new Set(sendablePhotos().map(itemChoice).filter((c) => c.mode === 'photoreal').map((c) => c.level));
+    const levels = new Set(sendablePhotos().map(itemChoice).filter((c) => isGenerative(c.mode)).map((c) => c.level));
     if (!levels.size) return state.photo.level;
     return levels.size === 1 ? levels.values().next().value : null;
   }
@@ -2521,7 +2579,7 @@
   function useSuggestion(photo) {
     const suggestion = photo.suggestion;
     if (!suggestion) return;
-    const level = suggestion.mode === 'photoreal' ? (suggestion.photoreal_level || state.photo.level) : null;
+    const level = isGenerative(suggestion.mode) ? (suggestion.photoreal_level || state.photo.level) : null;
     useStyle(photo.id, { mode: suggestion.mode, level }, false);
     const chosen = el.drawer.open && $(`[data-focus="mode-${CSS.escape(suggestion.mode)}"]`, el.drawerBody);
     if (chosen) chosen.focus();
@@ -2532,7 +2590,7 @@
     const suggestion = photo.suggestion;
     if (!suggestion || !suggestion.mode || photo.status !== 'ready' || !selectableModeIds().includes(suggestion.mode)) return false;
     const choice = itemChoice(photo);
-    const level = suggestion.mode === 'photoreal' ? suggestion.photoreal_level : null;
+    const level = isGenerative(suggestion.mode) ? suggestion.photoreal_level : null;
     return choice.mode !== suggestion.mode || Boolean(level && level !== choice.level);
   }
 
@@ -2544,7 +2602,7 @@
       for (const photo of picked) {
         if (!differsFromSuggestion(photo)) continue;
         const s = photo.suggestion;
-        photo.choice = { mode: s.mode, level: s.mode === 'photoreal' ? (s.photoreal_level || state.photo.level) : null };
+        photo.choice = { mode: s.mode, level: isGenerative(s.mode) ? (s.photoreal_level || state.photo.level) : null };
         changedCount += 1;
       }
       announce(changedCount === 1 ? '1 picture now uses its suggestion.' : `${changedCount} pictures now use their suggestions.`);
@@ -2561,9 +2619,20 @@
     if (el.traySuggest.hidden) el.traySelectAll.focus();
   }
 
-  function photorealUsable() {
-    const info = state.status && state.status.photoreal;
+  /** Photo-real or Natural can run here and is downloaded. */
+  function modelUsable(mode) {
+    const info = state.status && state.status[mode];
     return Boolean(info && info.supported !== false && info.downloaded !== false);
+  }
+
+  function photorealUsable() {
+    return modelUsable('photoreal');
+  }
+
+  /** Natural runs on this computer but hasn't been downloaded yet, so Preview styles leaves it out. */
+  function naturalNotReady() {
+    const info = state.status && state.status.natural;
+    return Boolean(info && info.supported !== false && info.downloaded === false);
   }
 
   function createStyles() {
@@ -2578,11 +2647,12 @@
         regionAt, routeChoice, modeTheme, modeIcon, setProgress, formatEta, formatApproxTime, missingEndpoint,
         routeLabel: (route) => routeLabel(route, state.status),
       },
-      routes: (item) => previewRoutes(photorealUsable(), item.extraModes, selectableModeIds()),
-      // The whole-picture times are for the chosen size, and Photo-real's crops follow the Creativity slider.
+      routes: (item) => previewRoutes(photorealUsable(), item.extraModes, selectableModeIds(), modelUsable('natural')),
+      // The whole-picture times are for the chosen size, and Photo-real's and Natural's crops follow the Creativity slider.
       previewOptions: () => ({ size: state.photo.size, creativity: round2(state.photo.creativity / 100) }),
       results: (job, routes) => previewResults(job, routes, API.file, state.status),
       photorealUsable,
+      naturalNotReady,
       getJob: (id) => state.jobs.get(id) || null,
       onJobCreated: (job) => {
         rememberMine(job);
@@ -2868,10 +2938,10 @@
     el.trayFilters.hidden = shown.length < 2;
     if (!changed('trayFilters', [shown.map((f) => [f, counts[f]]), state.tray.filter])) return;
     const focused = el.trayFilters.contains(document.activeElement) ? document.activeElement.dataset.filter : null;
-    const icons = { attention: 'alert', photoreal: 'sparkle', faithful: 'shield-check', people: 'user' };
+    const icons = { attention: 'alert', photoreal: 'sparkle', natural: 'leaf', faithful: 'shield-check', people: 'user' };
     el.trayFilters.replaceChildren(...shown.map((filter) => h('button', {
       type: 'button', class: 'filter', 'data-filter': filter, 'aria-pressed': String(state.tray.filter === filter),
-      'data-theme': filter === 'photoreal' || filter === 'faithful' ? filter : null,
+      'data-theme': ['photoreal', 'natural', 'faithful'].includes(filter) ? filter : null,
       onclick: () => setTrayFilter(filter),
     }, icons[filter] ? icon(icons[filter]) : null, FILTER_LABELS[filter],
     h('span', { class: 'filter-count' }, num0(counts[filter])))));
@@ -2943,8 +3013,8 @@
 
   /** A picture's level for people ("Balanced"), or null. */
   function levelName(choice) {
-    if (choice.mode !== 'photoreal' || !choice.level) return null;
-    const level = photorealLevels(state.status).find((l) => l.id === choice.level);
+    if (!isGenerative(choice.mode) || !choice.level) return null;
+    const level = levelsFor(choice.mode, state.status).find((l) => l.id === choice.level);
     return level ? level.label : null;
   }
 
@@ -2956,8 +3026,10 @@
     const [w, hgt] = targetSize(photo.width, photo.height, state.photo.size);
     const same = w === photo.width && hgt === photo.height;
     const est = estimateFor(photo);
+    let size = `${dims(photo.width, photo.height)} → ${dims(w, hgt)}`;
+    if (same) size = `${dims(photo.width, photo.height)}, ${state.photo.size === ENHANCE_SIZE ? 'same size, cleaned up' : 'already this big'}`;
     return {
-      dims: same ? `${dims(photo.width, photo.height)}, already this big` : `${dims(photo.width, photo.height)} → ${dims(w, hgt)}`,
+      dims: size,
       time: est && Number.isFinite(est.seconds) ? approxLower(est.seconds) : '',
     };
   }
@@ -3208,7 +3280,8 @@
       const est = estimateFor(photo);
       const out = est ? est.out : targetSize(photo.width, photo.height, state.photo.size);
       const same = out[0] === photo.width && out[1] === photo.height;
-      const facts = [drawerFact('maximize', 'Size', `${dims(out[0], out[1])} px`, same ? 'Already this big, so it keeps its size' : `Now ${dims(photo.width, photo.height)}`)];
+      const sameText = state.photo.size === ENHANCE_SIZE ? 'Same size, cleaned up' : 'Already this big, so it keeps its size';
+      const facts = [drawerFact('maximize', 'Size', `${dims(out[0], out[1])} px`, same ? sameText : `Now ${dims(photo.width, photo.height)}`)];
       if (est && est.print) {
         facts.push(drawerFact('printer', 'Print size', `${est.print.inches[0].toFixed(1)} × ${est.print.inches[1].toFixed(1)} in`,
           `${est.print.cm[0].toFixed(1)} × ${est.print.cm[1].toFixed(1)} cm at ${est.print.dpi} DPI`));
@@ -3266,7 +3339,7 @@
       return h('div', { class: 'drawer-section' }, head,
         h('p', { class: 'muted' }, 'No suggestion for this one, so it gets the quality chosen for all your pictures.'));
     }
-    const level = suggestion.mode === 'photoreal' ? suggestion.photoreal_level : null;
+    const level = isGenerative(suggestion.mode) ? suggestion.photoreal_level : null;
     const section = h('div', { class: 'drawer-section drawer-suggestion', 'data-theme': modeTheme(suggestion.mode) },
       head, h('div', { class: 'thumb-tags' }, modeTag(suggestion.mode, 'image', level)),
       (suggestion.reasons || []).length ? h('ul', { class: 'why', 'aria-label': 'Why' }, suggestion.reasons.map((r) => h('li', null, r))) : null);
@@ -3299,27 +3372,27 @@
         h('span', { class: 'choice-icon', 'aria-hidden': 'true' }, icon(isCloudId(mode.id) ? 'cloud' : modeIcon(mode.id))),
         h('span', { class: 'choice-text' },
           h('span', { class: 'choice-name' }, mode.label || mode.id),
-          mode.id === 'photoreal' ? null : (mode.eta_hint || mode.cost ? h('span', { class: 'choice-hint' }, mode.eta_hint || formatCost(mode.cost)) : null)))));
+          isGenerative(mode.id) ? null : (mode.eta_hint || mode.cost ? h('span', { class: 'choice-hint' }, mode.eta_hint || formatCost(mode.cost)) : null)))));
     group.addEventListener('change', (event) => {
       if (event.target.name === 'drawer-mode') setPhotoChoice(photo, event.target.value, null);
     });
     const section = h('div', { class: 'drawer-section' },
       h('h3', { class: 'drawer-subhead', id: 'drawer-quality-title' }, 'Quality for this picture'), group);
-    if (choice.mode === 'photoreal') {
-      const levels = photorealLevels(state.status);
+    if (isGenerative(choice.mode)) {
+      const levels = levelsFor(choice.mode, state.status);
       const levelGroup = h('div', { class: 'segmented drawer-levels', role: 'radiogroup', 'aria-labelledby': 'drawer-level-label' },
         levels.map((level) => h('label', null,
           h('input', { type: 'radio', name: 'drawer-level', value: level.id, checked: level.id === choice.level, 'data-focus': `level-${level.id}` }),
           h('span', null, level.label))));
       levelGroup.addEventListener('change', (event) => {
-        if (event.target.name === 'drawer-level') setPhotoChoice(photo, 'photoreal', event.target.value);
+        if (event.target.name === 'drawer-level') setPhotoChoice(photo, choice.mode, event.target.value);
       });
       const level = levels.find((l) => l.id === choice.level);
-      section.append(h('p', { class: 'field-label drawer-level-label', id: 'drawer-level-label' }, 'How much new detail Photo-real adds'), levelGroup,
+      section.append(h('p', { class: 'field-label drawer-level-label', id: 'drawer-level-label' }, `How much new detail ${generativeName(choice.mode)} adds`), levelGroup,
         // Only what the level does: the Time above already says how long this picture takes (or, before
         // it's measured, the level's usual time), so a second, general time would only confuse.
         level && level.description ? h('p', { class: 'hint' }, level.description) : null,
-        h('p', { class: 'hint drawer-warning' }, icon('alert'), COPY.photorealWarning));
+        h('p', { class: 'hint drawer-warning' }, icon('alert'), choice.mode === 'natural' ? COPY.naturalWarning : COPY.photorealWarning));
     }
     if (own) {
       section.append(h('button', { type: 'button', class: 'btn btn-quiet btn-sm', 'data-focus': 'same', onclick: () => setPhotoChoice(photo, null) },
@@ -3338,10 +3411,10 @@
       photo.choice = null;
     } else {
       const current = itemChoice(photo);
-      const suggested = photo.suggestion && photo.suggestion.mode === 'photoreal' ? photo.suggestion.photoreal_level : null;
+      const suggested = photo.suggestion && isGenerative(photo.suggestion.mode) ? photo.suggestion.photoreal_level : null;
       photo.choice = {
         mode,
-        level: mode === 'photoreal' ? (level || (current.mode === 'photoreal' ? current.level : null) || suggested || state.photo.level) : null,
+        level: isGenerative(mode) ? (level || (isGenerative(current.mode) ? current.level : null) || suggested || state.photo.level) : null,
       };
     }
     renderPresets();
@@ -3443,8 +3516,8 @@
     let quality = qualitySummary(photos.map((p) => {
       const choice = itemChoice(p);
       return modeLabel(choice.mode, 'image', choice.level);
-    })) || modeLabel(state.photo.mode, 'image', state.photo.mode === 'photoreal' ? state.photo.level : null);
-    if (photorealInUse() && (state.photo.creativity || state.photo.stayClose)) {
+    })) || modeLabel(state.photo.mode, 'image', isGenerative(state.photo.mode) ? state.photo.level : null);
+    if (generativeInUse().length && (state.photo.creativity || state.photo.stayClose)) {
       const extras = [];
       if (state.photo.creativity) extras.push(`creativity ${state.photo.creativity}%`);
       if (state.photo.stayClose) extras.push(`stay close ${state.photo.stayClose}%`);
@@ -3456,7 +3529,7 @@
       dpi: state.photo.dpi,
       grain: state.photo.grain,
       strength: state.photo.strength,
-      showStrength: checkedMode() !== 'photoreal',
+      showStrength: !isGenerative(checkedMode()),
     }));
   }
 
@@ -3495,9 +3568,12 @@
     if (state.photos.length === 1 && measured.length === 1) {
       const photo = measured[0];
       const [w, hgt] = targetSize(photo.width, photo.height, size);
-      text += w === photo.width && hgt === photo.height
-        ? ' This picture is already that big, so it is saved at its own size.'
-        : ` Your picture becomes ${dims(w, hgt)}.`;
+      if (size === ENHANCE_SIZE) text += ` Your picture stays ${dims(w, hgt)}.`;
+      else {
+        text += w === photo.width && hgt === photo.height
+          ? ' This picture is already that big, so it is saved at its own size.'
+          : ` Your picture becomes ${dims(w, hgt)}.`;
+      }
     } else if (state.photos.length > 1) {
       text += ' Each picture keeps its own shape.';
     }
@@ -3673,7 +3749,8 @@
     if (options.eta || mode.eta_hint) meta.push(h('span', null, icon('clock'), options.eta || mode.eta_hint));
     if (options.cost) meta.push(h('span', null, icon('cloud'), options.cost));
     if (options.kindNote) meta.push(h('span', null, icon(options.kindIcon), options.kindNote));
-    return h('label', { class: `mode${options.featured ? ' mode-featured' : ''}`, dataset: { mode: mode.id }, 'data-theme': modeTheme(mode.id, kind) },
+    const wide = options.featured ? ' mode-featured' : options.wide ? ' mode-wide' : '';
+    return h('label', { class: `mode${wide}`, dataset: { mode: mode.id }, 'data-theme': modeTheme(mode.id, kind) },
       h('input', { type: 'radio', name: group, value: mode.id, checked: selected === mode.id, disabled: mode.available === false }),
       h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, icon(options.icon || ICONS[mode.id] || 'sparkle')),
       h('span', { class: 'mode-name' }, options.label || mode.label || mode.id,
@@ -3685,15 +3762,34 @@
       h('span', { class: 'mode-check', 'aria-hidden': 'true' }, icon('check')));
   }
 
-  function photorealExtras() {
-    const info = state.status.photoreal || {};
+  /** "Photo-real" or "Natural", as the server names them. */
+  function generativeName(mode) {
+    return modeLabelFor(mode, 'image', state.status) || mode;
+  }
+
+  /** "The first time, it needs a one-time 7 GB download." (Natural's own size from the server.) */
+  function firstRunCopy(mode) {
+    if (mode !== 'natural') return COPY.photorealFirstRun;
+    return COPY.naturalFirstRun.replace('{gb}', String(downloadGb(mode)));
+  }
+
+  /** The one-time download's size in whole GB: Natural's from the server, Photo-real's 7 GB. */
+  function downloadGb(mode) {
+    const gb = state.status && state.status[mode] && state.status[mode].download_gb;
+    return Number.isFinite(gb) ? Math.round(gb) : mode === 'natural' ? 8 : 7;
+  }
+
+  /** The notes on Photo-real's or Natural's card: why it can't run here, or its warning and the first-run download. */
+  function generativeExtras(mode) {
+    const info = state.status[mode] || {};
     if (info.supported === false) {
-      const reason = (info.reason || "This computer can't run Photo-real").replace(/[.\s]+$/, '');
+      const reason = (info.reason || `This computer can't run ${generativeName(mode)}`).replace(/[.\s]+$/, '');
       return [h('span', { class: 'mode-note' }, icon('info'), `${reason}, so Faithful is used instead.`)];
     }
-    const extras = [h('span', { class: 'mode-warning' }, icon('alert'), COPY.photorealWarning)];
+    const extras = [h('span', { class: 'mode-warning' }, icon('alert'), mode === 'natural' ? COPY.naturalWarning : COPY.photorealWarning)];
     if (info.downloaded === false) {
-      extras.push(h('span', { class: 'mode-note', 'data-photoreal-note': '' }, icon('download'), h('span', { class: 'pr-inline' }, COPY.photorealFirstRun)));
+      extras.push(h('span', { class: 'mode-note', [`data-${mode}-note`]: '' }, icon('download'),
+        h('span', { class: 'pr-inline', 'data-model': mode }, firstRunCopy(mode))));
     }
     return extras;
   }
@@ -3707,25 +3803,30 @@
   function renderPhotoModes() {
     const status = state.status;
     if (!status) return;
-    const signature = [status.image_modes, status.providers, status.photoreal && { ...status.photoreal }, checkedMode(),
-      checkedLevel(), photorealInUse(), state.photos.map((p) => p.suggestion && p.suggestion.mode)];
+    const signature = [status.image_modes, status.providers, status.photoreal && { ...status.photoreal },
+      status.natural && { ...status.natural }, checkedMode(), checkedLevel(), generativeInUse(),
+      state.photos.map((p) => p.suggestion && p.suggestion.mode)];
     if (!changed('photoModes', signature)) return;
 
     const local = (status.image_modes || []).filter((m) => !isCloudId(m.id));
     local.sort((a, b) => (b.id === 'photoreal') - (a.id === 'photoreal'));
-    const levels = photorealLevels(status);
-    const level = levels.find((l) => l.id === (checkedLevel() || state.photo.level));
+    const panelMode = generativePanelMode();
     let featured = null;
     const main = [];
     const more = [];
     for (const mode of local) {
       const isPhotoreal = mode.id === 'photoreal';
+      const generative = isGenerative(mode.id);
+      const level = generative ? levelsFor(mode.id, status).find((l) => l.id === (checkedLevel() || state.photo.level)) : null;
       const card = modeCard('photo-mode', mode, {
         featured: isPhotoreal,
+        // Natural's card holds a warning and a download note like Photo-real's, so it gets the whole row too
+        // (without Photo-real's "Recommended" size), and Faithful, Fast and Illustration fill the row below.
+        wide: generative && !isPhotoreal,
         badge: isPhotoreal && mode.available !== false ? 'Recommended' : null,
         softBadge: suggestionBadge(mode.id),
-        eta: isPhotoreal && level && mode.available !== false ? `${level.eta_hint} (${level.label})` : null,
-        extra: isPhotoreal ? photorealExtras() : null,
+        eta: generative && level && mode.available !== false ? `${level.eta_hint} (${level.label})` : null,
+        extra: generative ? generativeExtras(mode.id) : null,
       });
       if (isPhotoreal) featured = card;
       else (MORE_MODES.has(mode.id) ? more : main).push(card);
@@ -3740,12 +3841,17 @@
       kindIcon: mode.kind === 'generative' ? 'sparkle' : 'shield-check',
     }));
 
-    // The Photo-real panel sits right under the Photo-real card and keeps its own state between renders.
+    // The detail panel (levels and sliders) sits right under the card of the Photo-real or Natural quality
+    // in use. It never moves itself: the cards go round it, so it keeps its own state between renders.
+    const cards = [featured, ...main].filter(Boolean);
+    const at = cards.findIndex((card) => card.dataset.mode === panelMode);
+    const before = at >= 0 ? cards.slice(0, at + 1) : cards.slice(0, featured ? 1 : 0);
+    const after = cards.slice(before.length);
     keepingFocus(el.photoModes, () => {
       for (const child of Array.from(el.photoModes.children)) if (child !== el.prPanel) child.remove();
       if (el.prPanel.parentNode !== el.photoModes) el.photoModes.append(el.prPanel);
-      if (featured) el.photoModes.insertBefore(featured, el.prPanel);
-      el.photoModes.append(...main);
+      for (const card of before) el.photoModes.insertBefore(card, el.prPanel);
+      el.photoModes.append(...after);
     });
     keepingFocus(el.photoModesMore, () => el.photoModesMore.replaceChildren(...more));
     keepingFocus(el.photoModesCloud, () => el.photoModesCloud.replaceChildren(...cloud));
@@ -3755,16 +3861,35 @@
     el.modeMixed.hidden = checkedMode() !== null;
     const missing = el.photoModeNotice.dataset.provider;
     if (missing && cloudList.some((m) => m.providerId === missing)) hideMissingCloudModes();
-    renderPhotorealPanel(levels);
-    renderPhotorealInline();
+    renderGenerativePanel(panelMode);
+    renderDownloadInline();
   }
 
-  function renderPhotorealPanel(levels) {
-    const usable = (state.status.photoreal || {}).supported !== false && modeIsSelectable('photoreal');
-    const show = usable && photorealInUse();
-    el.prPanel.hidden = !show;
-    el.strengthOption.hidden = checkedMode() === 'photoreal';
-    if (!show) return;
+  /** The quality the detail panel is about: the Photo-real or Natural quality every picture uses, else
+      the first of them any picture uses (null when none does, or it can't run here). */
+  function generativePanelMode() {
+    const usable = (id) => (state.status[id] || {}).supported !== false && modeIsSelectable(id);
+    const checked = checkedMode();
+    if (isGenerative(checked) && usable(checked)) return checked;
+    return generativeInUse().find(usable) || null;
+  }
+
+  /** Levels, Creativity and "Stay close to the original", worded for the quality (or qualities) in use. */
+  function renderGenerativePanel(mode) {
+    el.prPanel.hidden = !mode;
+    el.strengthOption.hidden = isGenerative(checkedMode());
+    if (!mode) return;
+    el.prPanel.dataset.theme = mode;
+    const inUse = generativeInUse().filter((id) => (state.status[id] || {}).supported !== false && modeIsSelectable(id));
+    const both = inUse.length > 1;
+    const names = andList((both ? inUse : [mode]).map(generativeName));
+    el.levelLabel.textContent = `How much new detail ${names} ${both ? 'add' : 'adds'}`;
+    if (both) el.creativityHelp.textContent = `Higher lets ${names} invent more new detail. Keep it low for faces, logos and text.`;
+    else el.creativityHelp.textContent = mode === 'natural' ? COPY.naturalCreativity : COPY.photorealCreativity;
+    el.stayCloseHelp.textContent = both
+      ? 'At 0% you get each quality\'s full result. Raise it to blend back toward a plain enlargement of your picture.'
+      : `At 0% you get ${names}'s full result. Raise it to blend back toward a plain enlargement of your picture.`;
+    const levels = levelsFor(mode, state.status);
     const current = checkedLevel();
     el.levelMixed.hidden = current !== null;
     const cards = levels.map((level) => h('label', { class: 'level' },
@@ -4053,8 +4178,8 @@
   }
 
   function etaHintFor(choice) {
-    if (choice.mode === 'photoreal') {
-      const level = photorealLevels(state.status).find((l) => l.id === choice.level);
+    if (isGenerative(choice.mode)) {
+      const level = levelsFor(choice.mode, state.status).find((l) => l.id === choice.level);
       if (level && level.eta_hint) return level.eta_hint;
     }
     const mode = isCloudId(choice.mode) ? cloudModes().find((m) => m.id === choice.mode) : (state.status.image_modes || []).find((m) => m.id === choice.mode);
@@ -4075,9 +4200,9 @@
     const usable = sendablePhotos();
     const count = usable.length;
     const checking = usable.some((p) => p.status === 'checking');
-    const download = activeDownloadJob();
-    const needsPhotoreal = count ? photorealInUse() : state.photo.mode === 'photoreal';
-    const waiting = needsPhotoreal && Boolean(download) && state.autostartPhotoreal;
+    // A Photo-real or Natural download that starts the photos when it's done.
+    const waiting = Boolean(state.autostart) && generativeInUse().includes(state.autostart)
+      && Boolean(activeDownloadJob(state.autostart));
     if (state.uploading !== 'photos') {
       let label = count === 1 ? 'Upscale 1 picture' : count > 1 ? `Upscale ${count} pictures` : 'Upscale pictures';
       if (checking) label = 'Checking your pictures…';
@@ -4093,7 +4218,7 @@
       if (!count) el.photoCount.textContent = 'Nothing to send yet';
     } else if (mode) {
       const hint = etaHintFor({ mode: mode.id, level: state.photo.level });
-      el.photoEta.textContent = hint ? `${modeLabel(mode.id, 'image', mode.id === 'photoreal' ? state.photo.level : null)}: ${lowerFirst(hint)}.` : '';
+      el.photoEta.textContent = hint ? `${modeLabel(mode.id, 'image', isGenerative(mode.id) ? state.photo.level : null)}: ${lowerFirst(hint)}.` : '';
     }
     el.photoWhere.textContent = isHost()
       ? 'Saved to the Pictures › Upscaled folder on this computer.'
@@ -4127,9 +4252,10 @@
       .then((found) => show(Object.fromEntries(found.filter(([, note]) => note))));
   }
 
-  function photorealReady() {
-    const info = state.status.photoreal;
-    return !info || info.downloaded !== false;
+  /** Photo-real or Natural is downloaded, or doesn't need to be (it can't run here, so Faithful stands in). */
+  function modelReady(mode) {
+    const info = state.status[mode];
+    return !info || info.supported === false || info.downloaded !== false;
   }
 
   async function startPhotos() {
@@ -4143,21 +4269,24 @@
       return;
     }
     if (usable.some((p) => p.status === 'checking')) return;
-    if (photorealInUse() && !photorealReady()) {
-      openPhotorealDialog();
+    const missing = generativeInUse().filter((id) => !modelReady(id));
+    if (missing.length) {
+      openDownloadDialog(missing[0]);
       return;
     }
     await submitPhotos();
   }
 
   /** Sends the batch: one job per quality, and per 100 pictures (the most the server takes in one job).
-      `instead` swaps Photo-real for another mode ("Use Faithful this time"). */
+      `instead` swaps the model the download window is about, and any other that isn't downloaded yet,
+      for another mode ("Use Faithful this time"). */
   async function submitPhotos(instead) {
     if (state.uploading || !sendablePhotos().length) return;
     const photos = sendablePhotos();
+    const swap = new Set(instead ? [state.dialogModel, ...generativeInUse().filter((id) => !modelReady(id))] : []);
     const choices = photos.map((photo) => {
       const choice = itemChoice(photo);
-      if (instead && choice.mode === 'photoreal') return { id: photo.id, mode: instead, level: null };
+      if (instead && swap.has(choice.mode)) return { id: photo.id, mode: instead, level: null };
       return { id: photo.id, mode: choice.mode, level: choice.level };
     });
     const groups = groupBySettings(choices);
@@ -4312,12 +4441,12 @@
     delete el.photoModeNotice.dataset.provider;
   }
 
-  /* ---------- First-run Photo-real download ---------- */
+  /* ---------- First-run Photo-real and Natural downloads ---------- */
 
   function bindPhotorealDialog() {
-    el.prDownload.addEventListener('click', startPhotorealDownload);
-    el.prRetry.addEventListener('click', startPhotorealDownload);
-    el.prCancel.addEventListener('click', stopPhotorealDownload);
+    el.prDownload.addEventListener('click', startModelDownload);
+    el.prRetry.addEventListener('click', startModelDownload);
+    el.prCancel.addEventListener('click', stopModelDownload);
     for (const button of $$('[data-use-faithful]', el.prDialog)) {
       button.addEventListener('click', () => {
         el.prDialog.close();
@@ -4326,12 +4455,20 @@
     }
   }
 
-  function activeDownloadJob() {
-    for (const job of state.jobs.values()) if (job.kind === 'download' && isActive(job)) return job;
+  /** The model a download job fetches: Natural's say so in their options; the others are Photo-real's. */
+  function jobModel(job) {
+    return (job && job.options && job.options.model) || 'photoreal';
+  }
+
+  /** The running download of `mode`'s model (any model's, without one). */
+  function activeDownloadJob(mode) {
+    for (const job of state.jobs.values()) {
+      if (job.kind === 'download' && isActive(job) && (!mode || jobModel(job) === mode)) return job;
+    }
     return null;
   }
 
-  /** Shows one part of the Photo-real window. When the button that had focus goes away with its part
+  /** Shows one part of the download window. When the button that had focus goes away with its part
       ("Download now", say), focus moves to the first button of the part now shown. */
   function setPhotorealPart(part) {
     const before = $$('.pr-part', el.prDialog).find((node) => !node.hidden);
@@ -4344,10 +4481,24 @@
     if (next) next.focus();
   }
 
-  function openPhotorealDialog() {
-    const download = activeDownloadJob();
+  /** The window's words for `mode`: "Get Photo-real ready", or Natural's name, size and leaf. */
+  function describeDownloadDialog(mode) {
+    const name = generativeName(mode);
+    el.prDialog.dataset.model = mode;
+    el.prTitle.textContent = `Get ${name} ready`;
+    el.prAskLede.textContent = `${name} needs a one-time ${downloadGb(mode)} GB download (about 10 minutes on fast Wi-Fi).`;
+    el.prProgressLede.textContent = `Downloading ${name}…`;
+    el.prProgress.setAttribute('aria-label', `${name} download`);
+    const use = $('use', el.prArt);
+    if (use) use.setAttribute('href', `#i-${ICONS[mode] || 'sparkle'}`);
+  }
+
+  function openDownloadDialog(mode = 'photoreal') {
+    state.dialogModel = mode;
+    describeDownloadDialog(mode);
+    const download = activeDownloadJob(mode);
     if (download) {
-      state.downloadJobId = download.id;
+      state.downloadJobIds[mode] = download.id;
       setPhotorealPart('progress');
       renderPhotorealProgress(download);
     } else {
@@ -4356,11 +4507,12 @@
     if (!el.prDialog.open) el.prDialog.showModal();
   }
 
-  async function startPhotorealDownload() {
-    state.autostartPhotoreal = true;
-    const existing = activeDownloadJob();
+  async function startModelDownload() {
+    const mode = state.dialogModel;
+    state.autostart = mode;
+    const existing = activeDownloadJob(mode);
     if (existing) {
-      state.downloadJobId = existing.id;
+      state.downloadJobIds[mode] = existing.id;
       setPhotorealPart('progress');
       renderPhotorealProgress(existing);
       updatePhotoStart();
@@ -4368,17 +4520,17 @@
     }
     setButton(el.prDownload, { busy: true, disabled: true });
     try {
-      const data = await api(API.photorealDownload, { method: 'POST' });
+      const data = await api(mode === 'natural' ? API.naturalDownload : API.photorealDownload, { method: 'POST' });
       const job = data && (data.job || data);
       setPhotorealPart('progress');
       if (job && job.id) {
-        state.downloadJobId = job.id;
+        state.downloadJobIds[mode] = job.id;
         rememberMine(job);
         upsertJob(job);
         renderPhotorealProgress(job);
       }
     } catch (err) {
-      state.autostartPhotoreal = false;
+      state.autostart = null;
       el.prErrorText.textContent = err.message;
       setPhotorealPart('error');
     } finally {
@@ -4387,9 +4539,9 @@
     }
   }
 
-  async function stopPhotorealDownload() {
-    const job = activeDownloadJob();
-    state.autostartPhotoreal = false;
+  async function stopModelDownload() {
+    const job = activeDownloadJob(state.dialogModel);
+    state.autostart = null;
     if (!job) {
       setPhotorealPart('ask');
       return;
@@ -4412,19 +4564,22 @@
     el.prEta.textContent = formatEta(job.eta_seconds);
   }
 
-  function renderPhotorealInline() {
-    const note = $('.pr-inline', el.photoModes);
-    if (!note) return;
-    const job = activeDownloadJob();
-    note.textContent = job
-      ? `Downloading Photo-real: ${Math.floor(clamp01(job.progress) * 100)}% done.`
-      : COPY.photorealFirstRun;
+  /** The first-run notes on Photo-real's and Natural's cards, or how far their download has got. */
+  function renderDownloadInline() {
+    for (const note of $$('.pr-inline', el.photoModes)) {
+      const mode = note.dataset.model || 'photoreal';
+      const job = activeDownloadJob(mode);
+      note.textContent = job
+        ? `Downloading ${generativeName(mode)}: ${Math.floor(clamp01(job.progress) * 100)}% done.`
+        : firstRunCopy(mode);
+    }
   }
 
   function onDownloadJob(job, previous) {
-    if (isActive(job)) state.downloadJobId = job.id;
-    if (job.id !== state.downloadJobId) return;
-    if (el.prDialog.open) {
+    const mode = jobModel(job);
+    if (isActive(job)) state.downloadJobIds[mode] = job.id;
+    if (job.id !== state.downloadJobIds[mode]) return;
+    if (el.prDialog.open && state.dialogModel === mode) {
       if (isActive(job)) {
         setPhotorealPart('progress');
         renderPhotorealProgress(job);
@@ -4435,22 +4590,22 @@
         setPhotorealPart('ask');
       }
     }
-    renderPhotorealInline();
-    const finishedNow = job.status === 'done' && ((previous && previous.status !== 'done') || (!previous && state.autostartPhotoreal));
-    if (finishedNow) photorealDownloaded();
-    if (job.status === 'failed' || job.status === 'cancelled') state.autostartPhotoreal = false;
+    renderDownloadInline();
+    const finishedNow = job.status === 'done' && ((previous && previous.status !== 'done') || (!previous && state.autostart === mode));
+    if (finishedNow) modelDownloaded(mode);
+    if ((job.status === 'failed' || job.status === 'cancelled') && state.autostart === mode) state.autostart = null;
     updatePhotoStart();
   }
 
-  async function photorealDownloaded() {
-    if (state.status && state.status.photoreal) state.status.photoreal.downloaded = true;
+  async function modelDownloaded(mode) {
+    if (state.status && state.status[mode]) state.status[mode].downloaded = true;
     await refreshStatus().catch(() => {});
-    if (el.prDialog.open) el.prDialog.close();
-    if (!state.autostartPhotoreal) return;
-    state.autostartPhotoreal = false;
-    if (state.photos.length && photorealInUse()) {
-      announce('Photo-real is ready. Starting your photos.');
-      submitPhotos();
+    if (el.prDialog.open && state.dialogModel === mode) el.prDialog.close();
+    if (state.autostart !== mode) return;
+    state.autostart = null;
+    if (state.photos.length && modeInUse(mode)) {
+      announce(`${generativeName(mode)} is ready. Starting your photos.`);
+      startPhotos(); // checks the other model too, when the pictures use both
     }
   }
 
@@ -4926,7 +5081,7 @@
       const options = job.options || {};
       const used = (job.results || []).map((result) => result.mode_used);
       const mode = used.length && used.every((m) => m === VECTOR) ? VECTOR : options.mode;
-      const level = mode === 'photoreal' ? options.photoreal_level : null;
+      const level = isGenerative(mode) ? options.photoreal_level : null;
       const key = `${mode}:${level}`;
       if (!mode || seen.has(key)) continue;
       seen.add(key);
@@ -5209,7 +5364,7 @@
     if (modeUsed === 'original') return `${NO_CHANGE_LABEL}: it was already this big, so it was saved as it is.`;
     if (modeUsed === VECTOR) return "Drawn at full size: it's a vector picture, so no AI was needed.";
     const options = job.options || {};
-    const level = modeUsed === 'photoreal' ? (result.photoreal_level || options.photoreal_level) : null;
+    const level = isGenerative(modeUsed) ? (result.photoreal_level || options.photoreal_level) : null;
     const parts = [modeUsed ? `Made with ${modeLabel(modeUsed, job.kind, level)}` : 'Done'];
     if (Number.isFinite(result.seconds)) parts.push(`in ${formatDuration(result.seconds)}`);
     return `${parts.join(' ')}.`;
@@ -5321,11 +5476,12 @@
   }
 
   function othersTitle(job) {
-    return job.kind === 'video' ? "Someone else's video" : job.kind === 'download' ? 'Photo-real download' : "Someone else's pictures";
+    if (job.kind === 'download') return `${generativeName(jobModel(job))} download`;
+    return job.kind === 'video' ? "Someone else's video" : "Someone else's pictures";
   }
 
   function jobTitle(job) {
-    if (job.kind === 'download') return 'Photo-real download';
+    if (job.kind === 'download') return `${generativeName(jobModel(job))} download`;
     const names = (job.inputs || []).map(baseName).filter(Boolean);
     if (!names.length) return job.kind === 'video' ? 'Your video' : 'Your pictures';
     return names.length === 1 ? names[0] : `${names[0]} and ${names.length - 1} more`;
@@ -5350,7 +5506,7 @@
     const parts = [];
     let tag = null;
     if (job.kind === 'image') {
-      if (options.mode) tag = modeTag(options.mode, 'image', options.mode === 'photoreal' ? options.photoreal_level : null);
+      if (options.mode) tag = modeTag(options.mode, 'image', isGenerative(options.mode) ? options.photoreal_level : null);
       // SVGs are drawn, not upscaled, whatever quality was picked: say so once they're done.
       const used = (job.results || []).map((result) => result.mode_used);
       if (used.length && used.every((mode) => mode === VECTOR)) tag = modeTag(VECTOR, 'image');
@@ -5359,7 +5515,7 @@
       if (options.mode) tag = modeTag(options.mode, 'video');
       parts.push(options.preview_seconds ? `First ${options.preview_seconds} seconds` : 'Whole video');
     } else if (job.kind === 'download') {
-      parts.push('One-time, about 7 GB');
+      parts.push(`One-time, about ${downloadGb(jobModel(job))} GB`);
     }
     const when = startedAt(job.created);
     if (when) parts.push(when);

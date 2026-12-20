@@ -75,6 +75,12 @@ class FakeEngine:
         self.downloaded = True
 
 
+class FakeNaturalEngine(FakeEngine):
+    def download_weights(self, progress, cancel):
+        progress(0.5, "Downloading Natural: 4.0 of 8.1 GB")
+        self.downloaded = True
+
+
 class _NoKeepAwake:
     def __enter__(self):
         return self
@@ -120,6 +126,9 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "detect_hardware", lambda: hardware.value)
     monkeypatch.setattr(server, "get_seedvr2_engine", lambda hw: engine)
     monkeypatch.setattr(jobs, "_photoreal_engine", lambda: (engine, ""))
+    natural_engine = FakeNaturalEngine()
+    monkeypatch.setattr(server, "get_natural_engine", lambda hw: natural_engine)
+    monkeypatch.setattr(jobs, "_natural_engine", lambda: (natural_engine, ""))
     monkeypatch.setattr(jobs, "KeepAwake", _NoKeepAwake)
     monkeypatch.setattr(server, "lan_ipv4_addresses", lambda: ["192.168.1.20"])
     monkeypatch.setattr(server, "LOGIN_FAILURE_DELAY_SECONDS", 0)
@@ -155,6 +164,7 @@ def env(tmp_path, monkeypatch):
         tmp=tmp_path,
         store=tmp_path / "data" / "jobs",
         engine=engine,
+        natural_engine=natural_engine,
         hardware=hardware,
         keyring=memory,
         upscale_calls=upscale_calls,
@@ -220,7 +230,14 @@ def test_status_for_host(env):
         "note": None,
     }
     assert status["photoreal"] == {"supported": True, "reason": "", "downloaded": False, "engine": "mlx"}
-    assert [s["id"] for s in status["sizes"]] == ["4k", "6k", "8k", "8k_tv", "16k", "16k_tv", "2x", "3x", "4x"]
+    assert status["natural"] == {
+        "supported": True,
+        "reason": "",
+        "downloaded": False,
+        "engine": "mlx",
+        "download_gb": 8.1,
+    }
+    assert [s["id"] for s in status["sizes"]] == ["4k", "6k", "8k", "8k_tv", "16k", "16k_tv", "1x", "2x", "3x", "4x"]
     assert status["formats"] == [
         {"id": "jpeg", "max_long_edge": 65535},
         {"id": "png"},
@@ -364,7 +381,7 @@ def test_status_photoreal_levels(env):
     assert "10–22 min" in levels["rich"]["eta_hint"]
     assert "3–5 min" in levels["gentle"]["eta_hint"]
     assert photoreal["eta_hint"] == levels["balanced"]["eta_hint"]  # Balanced is the default
-    assert all("levels" not in m for m in modes if m["id"] != "photoreal")
+    assert all("levels" not in m for m in modes if m["id"] not in ("photoreal", "natural"))
     assert any("noise" in m["description"] for m in modes)  # "sharpens & cleans up noise", in plain words
 
 
@@ -2451,3 +2468,82 @@ def test_a_single_picture_too_big_for_the_disk_says_so(env, monkeypatch):
     assert refused.status_code == 507
     assert refused.json()["detail"].startswith("This picture will take about 40 MB once finished")
     assert "choose a smaller size." in refused.json()["detail"]  # already JPEG
+
+
+# --- Natural (Kandinsky ImageSR 2.0) ---------------------------------------------------------
+
+
+def test_status_lists_natural_after_photoreal_with_its_own_levels(env):
+    app, _ = make_app(env)
+    modes = host_client(app).get("/api/status").json()["image_modes"]
+    assert [m["id"] for m in modes[:2]] == ["photoreal", "natural"]
+    natural = modes[1]
+    assert natural["label"] == "Natural" and natural["available"] is True and natural["needs_key"] is False
+    assert "Kandinsky" in natural["description"]
+    levels = {level["id"]: level for level in natural["levels"]}
+    assert list(levels) == ["balanced", "rich", "gentle"]
+    assert "6–8 min" in levels["balanced"]["eta_hint"] and "17–34 min" in levels["rich"]["eta_hint"]
+    assert natural["eta_hint"] == levels["balanced"]["eta_hint"]
+
+
+def test_natural_on_a_small_mac(env):
+    env.hardware.value = MAC_8GB
+    app, _ = make_app(env)
+    status = host_client(app).get("/api/status").json()
+    assert status["natural"]["supported"] is False and "16 GB" in status["natural"]["reason"]
+    assert next(m for m in status["image_modes"] if m["id"] == "natural")["available"] is False
+    refused = host_client(app).post("/api/natural/download")
+    assert refused.status_code == 400 and "Natural can't be used here" in refused.json()["detail"]
+
+
+def test_natural_download_job(env):
+    app, _ = make_app(env)
+    with host_client(app) as host:
+        job = host.post("/api/natural/download").json()["job"]
+        assert job["kind"] == "download"
+        wait_for(lambda: job_status(host, job["id"]) == "done")
+        status = host.get("/api/status").json()
+        assert status["natural"]["downloaded"] is True and status["photoreal"]["downloaded"] is False
+    assert env.natural_engine.downloaded and not env.engine.downloaded
+
+
+def test_natural_and_photoreal_downloads_are_separate_jobs_each_started_once(env):
+    app, queue = make_app(env)  # not started: the downloads stay queued
+    host = host_client(app)
+    natural = host.post("/api/natural/download").json()["job"]
+    assert host.post("/api/natural/download").json()["job"]["id"] == natural["id"]
+    photoreal = host.post("/api/photoreal/download").json()["job"]
+    assert photoreal["id"] != natural["id"]
+    assert sorted(j.options.get("model", "photoreal") for j in queue.list()) == ["natural", "photoreal"]
+
+
+def test_only_the_host_can_start_the_natural_download(env):
+    app, queue = make_app(env)
+    refused = guest_client(app).post("/api/natural/download")
+    assert refused.status_code == 403 and refused.json()["detail"] == server.NATURAL_HOST_ONLY
+    assert queue.list() == []
+
+
+def test_natural_jobs_keep_their_level_creativity_and_closeness(env):
+    app, _ = make_app(env)
+    options = {"mode": "natural", "size": "1x", "photoreal_level": "rich", "creativity": 0.5, "resemblance": 0.8}
+    job = upload_images(host_client(app), ["table.png"], options).json()["job"]
+    assert {k: job["options"][k] for k in options} == options
+
+
+def test_estimate_for_natural_and_same_size(env, roomy_disk):
+    app, _ = make_app(env)
+    body = {"width": 2048, "height": 1536, "mode": "natural", "output_format": "jpeg"}
+    balanced = host_client(app).post("/api/estimate", json={**body, "size": "8k"}).json()
+    rich = host_client(app).post("/api/estimate", json={**body, "size": "8k", "photoreal_level": "rich"}).json()
+    same = host_client(app).post("/api/estimate", json={**body, "size": "1x"}).json()
+    assert balanced["passes"] == 2 and rich["passes"] == 1
+    assert 300 < balanced["seconds"] < 600 and 1500 < rich["seconds"] < 2400  # 20 and 88 tiles on an M4
+    assert same["out"] == [2048, 1536] and same["passes"] == 1 and 0 < same["seconds"] < balanced["seconds"]
+
+
+def test_same_size_with_a_cloud_service_is_priced_at_2x(env, roomy_disk):
+    app, _ = make_app(env)
+    body = {"width": 2000, "height": 1500, "size": "1x", "output_format": "jpeg", "mode": "cloud:fal:seedvr2"}
+    cost = host_client(app).post("/api/estimate", json=body).json()["cost_usd"]
+    assert cost and cost > 0
