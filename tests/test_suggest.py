@@ -357,7 +357,9 @@ def test_only_the_first_picture_waits_for_the_face_model(monkeypatch, tmp_path):
         second = time.monotonic() - started
     finally:
         release.set()
-    assert first >= 0.3 and second < 0.1
+    # Windows' clock ticks in steps of about 15 ms, so a 0.3 s wait can measure a hair short (0.297 s was
+    # seen on GitHub's Windows computers); a tick's slack still proves the first picture waited.
+    assert first >= 0.3 - 0.02 and second < 0.1
     assert attempts == ["face_yunet"]
 
 
