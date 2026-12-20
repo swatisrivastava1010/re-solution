@@ -51,7 +51,7 @@ SHOWCASE = {
     "pocket-watch": (SOURCES / "pocket-watch.jpg", (450, 440, 140), "Pocket watch · engraved gold and enamel numerals"),
     "flowers": (SOURCES / "flowers.jpg", (330, 170, 150), "Flowers · petals and leaves from a 1716 painting"),
 }
-DEMO = ("food", (180, 300, 640, 420))  # the landing page's slider: x, y, width, height in the 4x result
+DEMO = ("bedroom", (120, 220, 640, 420))  # the landing slider: x, y, width, height in the 4x result
 
 
 def _font(size: int, weight: str = "SemiBold", path: Path = FONT) -> ImageFont.FreeTypeFont:

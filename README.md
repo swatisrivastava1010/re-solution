@@ -4,7 +4,7 @@
   <source media="(prefers-color-scheme: dark) and (max-width: 700px)" srcset="docs/readme/hero-dark-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
   <source media="(max-width: 700px)" srcset="docs/readme/hero-narrow.svg">
-  <img src="docs/readme/hero.svg" width="100%" alt="Re:Solution: more resolution, problem solved. A free AI upscaler for pictures up to 16K and videos to 4K on your own Mac or PC, with no sign-up, no watermark and no uploads, beside a before-and-after of a 256-pixel piece of a food photo enlarged 4 times by Natural">
+  <img src="docs/readme/hero.svg" width="100%" alt="Re:Solution: more resolution, problem solved. A free AI upscaler for pictures up to 16K and videos to 4K on your own Mac or PC, with no sign-up, no watermark and no uploads, beside a before-and-after of a 256-pixel piece of a palace bedroom enlarged 4 times by Natural">
 </picture>
 
 <br><br>
@@ -32,12 +32,12 @@ Each picture was shrunk to 256 pixels, then enlarged 4× again: plainly on the l
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/showcase-food.jpg" alt="Food sample, before and after: the left half a blurry plain 4x enlargement of a 256-pixel copy, the right half Natural's crisp carrot tops, apples, grapes and wheat, with zoomed loupes on a steel scoop and a wooden board"></td>
 <td width="50%"><img src="docs/readme/showcase-bedroom.jpg" alt="The Sagredo Palace bedroom, before and after: blurry on the left, and on the right Natural's crisp gilded headboard and red silk damask, with zoomed loupes on the carved gilding"></td>
+<td width="50%"><img src="docs/readme/showcase-food.jpg" alt="Food sample, before and after: the left half a blurry plain 4x enlargement of a 256-pixel copy, the right half Natural's crisp carrot tops, apples, grapes and wheat, with zoomed loupes on a steel scoop and a wooden board"></td>
 </tr>
 <tr>
-<td align="center"><sub><b>Food</b> · carrot tops, nut shells and a steel scoop</sub></td>
 <td align="center"><sub><b>Bedroom</b> · a gilded headboard and silk damask</sub></td>
+<td align="center"><sub><b>Food</b> · carrot tops, nut shells and a steel scoop</sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/readme/showcase-damascus-room.jpg" alt="The Damascus Room, before and after: blurry on the left, and on the right Natural's painted wall panels, inlaid niches and marble floor, with zoomed loupes on a niche of china"></td>
@@ -72,7 +72,7 @@ Each picture was shrunk to 256 pixels, then enlarged 4× again: plainly on the l
   <img src="docs/readme/numbers.svg" width="100%" alt="Re:Solution by the numbers: 16K biggest picture, 6 quality modes plus 3 for video, more than 30 file types, and no uploads unless you choose a cloud service">
 </picture>
 
-![The Re:Solution Photos page in the light theme: the headline Make your pictures bigger and sharper beside a before-and-after slider of a food photo, the Choose pictures and Try a sample buttons, the reassurance pills, a five-step guide (Add, Size, Quality, Save, Upscale) and the drop area](docs/images/hero.png)
+![The Re:Solution Photos page in the light theme: the headline Make your pictures bigger and sharper beside a before-and-after slider of a palace bedroom, the Choose pictures and Try a sample buttons, the reassurance pills, a five-step guide (Add, Size, Quality, Save, Upscale) and the drop area](docs/images/hero.png)
 
 **Contents:** [Install](#install-in-one-line) · [See the difference](#see-the-difference) · [What it does](#what-it-does) · [Natural](#natural-kandinsky-imagesr-20) · [How it works](#how-it-works) · [How long it takes](#how-long-it-takes) · [Video](#video-to-4k) · [Cloud quality](#cloud-quality-optional) · [Share on Wi-Fi](#share-on-wi-fi) · [Designers' notes](#designers-notes) · [Troubleshooting](#troubleshooting) · [Updating](#updating) · [Uninstalling](#uninstalling) · [Credits](#credits)
 

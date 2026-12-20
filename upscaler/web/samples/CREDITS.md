@@ -22,3 +22,8 @@ of the same images.
 - **product.jpg** and **illustration.jpg**: The Met marks both object pages "Public Domain" under its Open Access programme, and the collection API returns `"isPublicDomain": true` for each. The Met publishes images of public-domain artworks under Creative Commons Zero (CC0).
 - **old-photo.jpg**: Wikimedia Commons template `{{PD-old-auto-expired|deathyear=1940}}`. The photo was published before 1 January 1931, so it is public domain in the United States. Hine died in 1940, so it is also public domain wherever copyright lasts for the author's life plus 80 years or less.
 - **food.jpg**: Wikimedia Commons templates `{{PD-USGov}}` and `{{PD-USGov-USDA-ARS}}`. The first reads: "This work is in the public domain in the United States because it is a work prepared by an officer or employee of the United States Federal Government as part of that person's official duties". The second says the image "contains materials that originally came from the Agricultural Research Service". The ARS image gallery lists it as image K3839-3, "Photo by Keith Weller".
+
+## The landing demo
+
+`demo-before.jpg` and `demo-after.jpg` (the before-and-after on the first screen) are the same crop of *Bedroom from the Sagredo Palace* (The Metropolitan Museum of Art, Rogers Fund, 1906, accession 06.1335.1a–d; CC0 under The Met's Open Access policy, <https://www.metmuseum.org/art/collection/search/189164>): a 256-pixel copy enlarged plainly, and Natural's 4× of it, made by `scripts/make_showcase.py`.
+

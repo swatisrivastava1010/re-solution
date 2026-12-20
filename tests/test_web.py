@@ -3269,7 +3269,7 @@ def test_landing_demo_is_an_accessible_before_after_slider():
         assert attrs.get("alt") == "" and (WEB / attrs["src"]).is_file()  # the slider itself is labelled
         assert (attrs.get("width"), attrs.get("height")) == ("640", "420")  # no layout shift while loading
     html = read("index.html")
-    assert "A 256-pixel piece of the food sample, enlarged 4× by Natural" in html  # says honestly what it shows
+    assert "A 256-pixel piece of a palace bedroom, enlarged 4× by Natural" in html  # says honestly what it shows
     listed = json.loads(read("samples/samples.json"))
     assert not any("demo-" in json.dumps(entry) for entry in listed)  # not a "Try a sample" picture
 
