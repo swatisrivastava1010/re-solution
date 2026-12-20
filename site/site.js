@@ -48,11 +48,11 @@
   if (gallery && sampleTabs) {
     tabs(sampleTabs, function (button) {
       var name = button.dataset.sample;
-      var label = button.textContent.toLowerCase();
+      var label = button.dataset.label || 'the ' + button.textContent.toLowerCase() + ' sample';
       var after = gallery.querySelector('[data-role="after"]');
       var before = gallery.querySelector('[data-role="before"]');
       after.src = 'assets/showcase/' + name + '-after.jpg';
-      after.alt = 'After: the ' + label + ' sample enlarged four times by Natural';
+      after.alt = 'After: ' + label + ', enlarged four times by Natural';
       before.src = 'assets/showcase/' + name + '-before.jpg';
       before.alt = 'Before: the same 256-pixel copy, enlarged plainly';
       setPos(gallery, 50);

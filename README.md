@@ -28,34 +28,54 @@ It runs in your web browser, but all the work happens on your computer. There's 
 
 ## See the difference
 
-Each picture was shrunk to 256 pixels, then enlarged 4× again: plainly on the left, and by **Natural** on the right, with two loupes zoomed into the same spot. Nothing is retouched: [scripts/make_showcase.py](scripts/make_showcase.py) makes these from real runs on a Mac. Four are the app's own samples; the others are public-domain pictures from [The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) ([credits](docs/readme/sources/CREDITS.md)). The [website](https://swatisrivastava1010.github.io/re-solution/) has all ten, with sliders to drag.
+Each picture was shrunk to 256 pixels, then enlarged 4× again: plainly on the left, and by **Natural** on the right, with one spot zoomed 2× in the corner panel, plain beside Natural. Nothing is retouched: [scripts/make_showcase.py](scripts/make_showcase.py) makes these from real runs on a Mac. Four are the app's own samples; the others are public-domain pictures from [The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) and [NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/) ([credits](docs/readme/sources/CREDITS.md)). The [website](https://swatisrivastava1010.github.io/re-solution/) has all thirteen, with sliders to drag.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/showcase-bedroom.jpg" alt="The Sagredo Palace bedroom, before and after: blurry on the left, and on the right Natural's crisp gilded headboard and red silk damask, with zoomed loupes on the carved gilding"></td>
-<td width="50%"><img src="docs/readme/showcase-food.jpg" alt="Food sample, before and after: the left half a blurry plain 4x enlargement of a 256-pixel copy, the right half Natural's crisp carrot tops, apples, grapes and wheat, with zoomed loupes on a steel scoop and a wooden board"></td>
+<td width="50%"><img src="docs/readme/showcase-bedroom.jpg" alt="The Sagredo Palace bedroom, before and after: blurry on the left, and on the right Natural's crisp gilded headboard and red silk damask, with a 2× zoom of the carved gilding"></td>
+<td width="50%"><img src="docs/readme/showcase-food.jpg" alt="Food sample, before and after: the left half a blurry plain 4x enlargement of a 256-pixel copy, the right half Natural's crisp carrot tops, apples, grapes and wheat, with a 2× zoom of a wooden board"></td>
 </tr>
 <tr>
 <td align="center"><sub><b>Bedroom</b> · a gilded headboard and silk damask</sub></td>
 <td align="center"><sub><b>Food</b> · carrot tops, nut shells and a steel scoop</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/readme/showcase-damascus-room.jpg" alt="The Damascus Room, before and after: blurry on the left, and on the right Natural's painted wall panels, inlaid niches and marble floor, with zoomed loupes on a niche of china"></td>
-<td width="50%"><img src="docs/readme/showcase-portrait.jpg" alt="An 1860s studio portrait of two bearded men, before and after: blurry on the left, and on the right Natural's crisp faces, beards and coats, with zoomed loupes on a face"></td>
+<td width="50%"><img src="docs/readme/showcase-damascus-room.jpg" alt="The Damascus Room, before and after: blurry on the left, and on the right Natural's painted wall panels, inlaid niches and marble floor, with a 2× zoom of a niche of china"></td>
+<td width="50%"><img src="docs/readme/showcase-portrait.jpg" alt="An 1860s studio portrait of two bearded men, before and after: blurry on the left, and on the right Natural's crisp faces, beards and coats, with a 2× zoom of a face"></td>
 </tr>
 <tr>
 <td align="center"><sub><b>Damascus Room</b> · painted panels and inlaid niches</sub></td>
 <td align="center"><sub><b>Portrait</b> · faces and beards from an 1860s print</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/readme/showcase-flowers.jpg" alt="A 1716 flower painting, before and after: blurry on the left, and on the right Natural's crisp tulip, roses and leaves, with zoomed loupes on the tulip's petals"></td>
-<td width="50%"><img src="docs/readme/showcase-interior.jpg" alt="Interior sample, before and after: the Farnsworth House living room, soft on the left and with Natural's crisp wood grain, travertine and garden leaves on the right, with zoomed loupes"></td>
+<td width="50%"><img src="docs/readme/showcase-flowers.jpg" alt="A 1716 flower painting, before and after: blurry on the left, and on the right Natural's crisp tulip, roses and leaves, with a 2× zoom of the tulip's petals"></td>
+<td width="50%"><img src="docs/readme/showcase-interior.jpg" alt="Interior sample, before and after: the Farnsworth House living room, soft on the left and with Natural's crisp wood grain, travertine and garden leaves on the right, with a 2× zoom of a leather chair"></td>
 </tr>
 <tr>
 <td align="center"><sub><b>Flowers</b> · petals and leaves from a 1716 painting</sub></td>
 <td align="center"><sub><b>Interior</b> · wood grain, stone and garden leaves</sub></td>
 </tr>
 </table>
+
+### Real people
+
+Faces are where a weak upscaler gives itself away: skin turns waxy, eyes go soft and hair melts into a smear. These official NASA portraits were each shrunk to 384 × 256 pixels and enlarged 4× by Natural, and the panel zooms 2× into a face.
+
+<p align="center"><img src="docs/readme/showcase-crew.jpg" width="100%" alt="The four members of NASA's SpaceX Crew-11 (Oleg Platonov, Mike Fincke, Kimiya Yui and Zena Cardman) in blue flight suits, before and after: blurry on the left, and on the right Natural's crisp faces, hair, mission patches and fabric, with a 2× zoom of Zena Cardman's face, plain beside Natural"></p>
+<p align="center"><sub><b>Crew-11</b> · four faces, mission patches and flight suits</sub></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/showcase-astronaut-meir.jpg" alt="Astronaut Jessica Meir in a white spacesuit, before and after: blurry on the left, and on the right Natural's natural skin texture, curls and suit fabric, with a 2× zoom of her eyes, plain beside Natural"></td>
+<td width="50%"><img src="docs/readme/showcase-astronaut-menon.jpg" alt="Astronaut Anil Menon in a white spacesuit, before and after: blurry on the left, and on the right Natural's crisp skin, eyes and smile, with a 2× zoom of his eyes, plain beside Natural"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Jessica Meir</b> · skin, curls and spacesuit fabric</sub></td>
+<td align="center"><sub><b>Anil Menon</b> · skin, eyes and a broad smile</sub></td>
+</tr>
+</table>
+
+<sub>Photos: NASA/Robert Markowitz, NASA/Josh Valcarcel and NASA/James Blair, in the public domain. Neither NASA nor the people shown endorse Re:Solution.</sub>
 
 ### Features in action
 
@@ -694,7 +714,7 @@ Every model here allows commercial use. The two CC-BY-4.0 models ask for credit,
 | `food.jpg` | [Fruits, vegetables, nuts and grains](https://commons.wikimedia.org/wiki/File:Foods_(cropped).jpg) | Keith Weller, USDA Agricultural Research Service | Public domain |
 | `illustration.jpg` | [Under the Wave off Kanagawa (The Great Wave)](https://www.metmuseum.org/art/collection/search/45434) | Katsushika Hokusai; The Metropolitan Museum of Art | CC0 |
 
-**Showcase pictures.** Six more public-domain pictures from The Metropolitan Museum of Art's [Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) collection (CC0) appear in the showcase and on the website: a bedroom from the Sagredo Palace, the Damascus Room, a pair of armchairs, a portrait by Pierre Petit, a pocket watch by Robert Roskell, and *A Vase of Flowers* by Margareta Haverman. Details are in [docs/readme/sources/CREDITS.md](docs/readme/sources/CREDITS.md).
+**Showcase pictures.** Six more public-domain pictures from The Metropolitan Museum of Art's [Open Access](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access) collection (CC0) appear in the showcase and on the website: a bedroom from the Sagredo Palace, the Damascus Room, a pair of armchairs, a portrait by Pierre Petit, a pocket watch by Robert Roskell, and *A Vase of Flowers* by Margareta Haverman. Three official NASA portraits (public domain under NASA's [media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/)) show real people: the SpaceX Crew-11 crew, and astronauts Jessica Meir and Anil Menon; neither NASA nor the people shown endorse this project. Details are in [docs/readme/sources/CREDITS.md](docs/readme/sources/CREDITS.md).
 
 The screenshots on this page use only these sample pictures (some under made-up names, to fill a big batch), plus a computer-generated test pattern for the video comparison.
 
