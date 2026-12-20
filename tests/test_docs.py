@@ -365,7 +365,7 @@ RETIRED_SCREENSHOTS = {"compare.png"}
 # then put its new SHA-256 here.
 SCREENSHOT_FINGERPRINTS = {
     "batch.png": "85e18b87d510c4185457b2b81a4679a16362d5ad46f03f32a17415b89d0e8c35",
-    "hero.png": "e43ef825c0eacbcfe64e58af43154ffca6a1b9ffbe2e2da051cf2af17dbe4647",
+    "hero.png": "7b50769dd5d7ced3b4f12c110a9838b0a8cd0422398771fd6a4308b2e9b4adf7",
     "phone.png": "a016da90def2b77814a5dbc27446b98b2f6e89c7e2159b38907706b1cd557de7",
     "preview-styles.png": "c5715819fd006a5bf9be993a276650bf926a8146f3df5dcfe567f21fcd3c8179",
     "quality.png": "dc8e386cc1bbee4df28750dc4ce2f19edf8adb696993fa383c99dafac168f386",
